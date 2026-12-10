@@ -1,6 +1,7 @@
 <script lang="ts">
   import { Papicon } from '@kotbo/ui';
   import Preview from './Preview.svelte';
+  import { onMount } from 'svelte';
 
   const tabs = [
     { id: 'interval', icon: 'timer', label: 'Intervalle', title: 'Règle le rythme au millième près',
@@ -25,17 +26,39 @@
         ['block', 'Arrêt immédiat', 'Un second appui et il lâche la souris.']] },
   ] as const;
 
-  let i = $state(0);
+  let i = $state(0), track: HTMLElement, pinned = false;
+  const N = tabs.length, STEP = 0.6; // chaque onglet occupe 60 % de la hauteur d'écran de défilement
+
+  // Sur grand écran, la section se fige et le défilement choisit l'onglet ; en dessous, onglets classiques.
+  const onScroll = () => {
+    if (!pinned) return;
+    const r = track.getBoundingClientRect();
+    i = Math.max(0, Math.min(N - 1, Math.floor(-r.top / (innerHeight * STEP))));
+  };
+  onMount(() => {
+    const mq = matchMedia('(min-width: 821px) and (prefers-reduced-motion: no-preference)');
+    const sync = () => { pinned = mq.matches; track.classList.toggle('pinned', pinned); onScroll(); };
+    sync(); mq.addEventListener('change', sync); addEventListener('scroll', onScroll, { passive: true });
+    return () => { mq.removeEventListener('change', sync); removeEventListener('scroll', onScroll); };
+  });
+  function select(n: number) {
+    if (!pinned) { i = n; return; }
+    // Un clic sur un onglet descend jusqu'à sa position dans la piste.
+    const top = scrollY + track.getBoundingClientRect().top + n * innerHeight * STEP + 4;
+    const l = (window as any).__lenis;
+    if (l) l.scrollTo(top, { duration: 1.1 }); else scrollTo({ top, behavior: 'smooth' });
+  }
   function nav(e: KeyboardEvent) {
-    if (e.key === 'ArrowRight') i = (i + 1) % tabs.length;
-    else if (e.key === 'ArrowLeft') i = (i + tabs.length - 1) % tabs.length;
-    else return;
+    const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+    if (!d) return;
     e.preventDefault();
-    (document.getElementById('tab-' + tabs[i].id) as HTMLElement)?.focus();
+    const n = (i + d + N) % N; select(n);
+    (document.getElementById('tab-' + tabs[n].id) as HTMLElement)?.focus();
   }
 </script>
 
-<section id="fonctions" class="showcase reveal">
+<section id="fonctions" class="showcase reveal" style="--n:{N};--step:{STEP}" bind:this={track}>
+  <div class="pin">
   <h2>Tout ce qu’il faut pour cliquer à ta place.</h2>
   <p class="intro">Quatre réglages, et c’est réglé.</p>
 
@@ -43,7 +66,7 @@
     <span class="lens" aria-hidden="true"></span>
     {#each tabs as t, n}
       <button id="tab-{t.id}" role="tab" aria-selected={i === n} aria-controls="panel-{t.id}" tabindex={i === n ? 0 : -1}
-        onclick={() => (i = n)} onkeydown={nav}><Papicon icon={t.icon} size={20} /><span>{t.label}</span></button>
+        onclick={() => select(n)} onkeydown={nav}><Papicon icon={t.icon} size={20} /><span>{t.label}</span></button>
     {/each}
   </div>
 
@@ -63,10 +86,18 @@
       </div>
     {/each}
   </div>
+  </div>
 </section>
 
 <style>
-  .showcase { display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .pin { display: flex; flex-direction: column; align-items: center; text-align: center; }
+  /* Piste de défilement : la hauteur d'un écran plus un pas par onglet restant ; le contenu reste collé en haut. */
+  @media (min-width: 821px) and (prefers-reduced-motion: no-preference) {
+    .showcase:global(.pinned) { height: calc(100svh + (var(--n) - 1) * var(--step) * 100svh); margin-top: 4rem; }
+    .showcase:global(.pinned) .pin { position: sticky; top: 0; height: 100svh; justify-content: center; padding: 5.5rem 0 2rem; box-sizing: border-box; }
+    .showcase:global(.pinned) .panels { margin-top: 1.6rem; }
+    .showcase:global(.pinned) .frame-ph { min-height: 320px; }
+  }
   h2 { font: 700 clamp(1.8rem, 3.6vw, 2.6rem)/1.05 var(--font-display); letter-spacing: -.02em; margin: 0; text-wrap: balance; }
   .intro { color: var(--color-on-surface-variant); margin: .75rem 0 0; }
   .tabs { position: relative; display: flex; gap: .25rem; margin-top: 2rem; padding: .4rem; border-radius: 99px; width: min(520px, 100%); }
