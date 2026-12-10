@@ -182,3 +182,23 @@ input { user-select: text; }
 :root.dark .seg-thumb { background: var(--surface-container-highest); }
 .seg .segmented__option { position: relative; z-index: 1; }
 .seg .segmented__option[aria-checked='true'] { background: none; box-shadow: none; }
+
+/* Touches déclencheurs : flèche dans le bouton, popover au-dessus */
+.hkwrap { position: relative; }
+.chev { display: grid; place-items: center; width: 1.6rem; height: 1.6rem; margin: -0.2rem -0.9rem -0.2rem 0; border-radius: 999px; cursor: pointer; transition: background 0.15s; }
+.chev:hover { background: rgba(255, 255, 255, 0.22); }
+.chev svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.2s; }
+.chev[aria-expanded='true'] svg { transform: rotate(180deg); }
+.hkmenu { position: absolute; right: 0; bottom: calc(100% + 0.6rem); z-index: 5; width: 17rem; display: grid; gap: 0.6rem; padding: 0.9rem; border-radius: 16px; background: var(--surface-container-lowest); border: 1px solid var(--outline-variant); box-shadow: 0 8px 30px rgba(0, 0, 0, 0.22); }
+.hkmenu .hint { font-size: 0.72rem; color: var(--on-surface-variant); }
+.hkrow { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; font-size: 0.85rem; }
+
+/* Version épinglée */
+.mini { height: 100vh; display: grid; grid-template-rows: auto 1fr auto; gap: 0.6rem; padding: 0.6rem 0.8rem 0.8rem; box-sizing: border-box; background: var(--background); }
+.mini header { display: flex; align-items: center; gap: 0.4rem; font-size: 0.8rem; }
+.mini header b { margin-right: auto; }
+.mini .units { grid-template-columns: 1fr 1fr; }
+.mini .go { min-width: 0; padding: 0.55rem 1rem; font-size: 0.9rem; }
+.corners { display: flex; gap: 2px; }
+.corners button, .mini .ghost { border: 0; background: none; color: var(--on-surface-variant); cursor: pointer; border-radius: 6px; width: 1.4rem; height: 1.4rem; font-size: 0.8rem; }
+.corners button.on { background: var(--primary-container-color); color: var(--on-primary-container-color); }

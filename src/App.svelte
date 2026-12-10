@@ -27,7 +27,16 @@
   let capturing = $state<'clic' | 'macro' | null>(null);
   let hkErr = $state('');
   let arming = $state(0); // secondes restantes avant la capture d'un point de macro
-  $effect(() => localStorage.setItem('ac', JSON.stringify({ steps, hk })));
+  let corner = $state<string>(saved.corner ?? 'br');
+  let pinned = $state(false);
+  let menu = $state(false); // popover des touches déclencheurs
+  $effect(() => localStorage.setItem('ac', JSON.stringify({ steps, hk, corner })));
+  const setPin = (on: boolean, c = corner) => {
+    corner = c;
+    pinned = on;
+    menu = false;
+    invoke('pin', { on, corner: c });
+  };
 
   const toggle = (mode: 'clic' | 'macro' = 'clic') => {
     if (running) return invoke('stop');
@@ -176,18 +185,38 @@
   });
 </script>
 
-<svelte:window onkeydown={onkey} />
+<svelte:window onkeydown={onkey} onpointerdown={(e) => menu && !(e.target as Element).closest('.hkwrap') && (menu = false)} />
 
-{#snippet keyRow(m: 'clic' | 'macro')}
-  <div class="row inline">
-    <div><div class="name">Touche déclencheur</div>
-      <div class="hint">{hkErr || 'Démarre et arrête, même en arrière-plan'}</div></div>
+{#snippet keyRow(m: 'clic' | 'macro', label: string)}
+  <div class="hkrow">
+    <span>{label}</span>
     <button class="keycap" class:on={capturing === m} onclick={() => (capturing = m)} disabled={running}>
       {capturing === m ? 'Appuyez sur une touche…' : keyName(hk[m])}
     </button>
   </div>
 {/snippet}
 
+{#if pinned}
+<div class="mini">
+  <header data-tauri-drag-region>
+    <b>Auto Clicker</b>
+    <div class="corners" role="group" aria-label="Coin d'affichage">
+      {#each [['tl', '↖'], ['tr', '↗'], ['bl', '↙'], ['br', '↘']] as [c, a]}
+        <button class:on={corner === c} aria-label="Coin {c}" onclick={() => setPin(true, c)}>{a}</button>
+      {/each}
+    </div>
+    <button class="ghost" aria-label="Agrandir" title="Revenir à la fenêtre normale" onclick={() => setPin(false)}>⤢</button>
+  </header>
+  <div class="units">
+    <FormInput type="number" label="Secondes" bind:value={cfg.secs} disabled={running} />
+    <FormInput type="number" label="Millisecondes" bind:value={cfg.millis} disabled={running} />
+  </div>
+  <button class="go" class:stop={running} onclick={() => toggle()}>
+    <span class="halo"></span>
+    {running ? 'Arrêter' : 'Démarrer'} <kbd>{keyName(hk.clic)}</kbd>
+  </button>
+</div>
+{:else}
 <div class="shell">
   <header class="top" data-tauri-drag-region>
     <img src={icon} alt="" />
@@ -199,6 +228,7 @@
       <button role="tab" aria-selected={tab === 'test'} onclick={() => (tab = 'test')}>Testeur</button>
     </div>
     <div class="grow" data-tauri-drag-region></div>
+    <button class="upd" aria-label="Épingler" title="Épingler en petit, par-dessus les autres fenêtres" onclick={() => setPin(true)}>Épingler</button>
     <button class="upd" class:avail={upd === 'available'} onclick={upd === 'available' ? install : check}
       disabled={upd === 'checking' || upd === 'installing'}>{updLabel}</button>
     <div class="win">
@@ -280,7 +310,6 @@
               </div>
             {/if}
           </div>
-          {@render keyRow('clic')}
         </SectionCard>
       </section>
     {:else if tab === 'macro'}
@@ -320,7 +349,6 @@
               </div>
             {/if}
           </div>
-          {@render keyRow('macro')}
         </SectionCard>
       </section>
     {:else}
@@ -375,9 +403,23 @@
 
   <footer class="dock">
     <span class="sum tnum">{rateLabel}</span>
-    <button class="go" class:stop={running} onclick={() => toggle(tab === 'macro' ? 'macro' : 'clic')}>
-      <span class="halo"></span>
-      {running ? 'Arrêter' : 'Démarrer'} <kbd>{keyName(hk[tab === 'macro' ? 'macro' : 'clic'])}</kbd>
-    </button>
+    <div class="hkwrap">
+      <button class="go" class:stop={running} onclick={() => toggle(tab === 'macro' ? 'macro' : 'clic')}>
+        <span class="halo"></span>
+        {running ? 'Arrêter' : 'Démarrer'} <kbd>{keyName(hk[tab === 'macro' ? 'macro' : 'clic'])}</kbd>
+        <span class="chev" role="button" tabindex="0" aria-label="Touches déclencheurs" aria-expanded={menu}
+          onclick={(e) => { e.stopPropagation(); menu = !menu; }} onkeydown={(e) => e.key === 'Enter' && (e.stopPropagation(), (menu = !menu))}>
+          <svg viewBox="0 0 12 12"><path d="M2.5 7.5L6 4l3.5 3.5" /></svg>
+        </span>
+      </button>
+      {#if menu}
+        <div class="hkmenu" transition:fly={{ y: 6, duration: 150, easing: cubicOut }}>
+          <div class="hint">{hkErr || 'Touches pour démarrer et arrêter, même en arrière-plan'}</div>
+          {@render keyRow('clic', 'Clic')}
+          {@render keyRow('macro', 'Macro')}
+        </div>
+      {/if}
+    </div>
   </footer>
 </div>
+{/if}
