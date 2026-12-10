@@ -131,10 +131,10 @@
   }[upd]);
 
   onMount(() => {
-    // Two frames = the first paint is on screen; only then reveal the (initially hidden) window.
-    requestAnimationFrame(() => requestAnimationFrame(() => invoke('ready').then(check)));
+    // La fenêtre est déjà affichée par index.html ; la recherche de mise à jour attend que le premier rendu soit passé.
+    const t = setTimeout(check, 1200);
     const subs = [listen<boolean>('running', (e) => (running = e.payload)), listen('hotkey', toggle)];
-    return () => subs.forEach((s) => s.then((off) => off()));
+    return () => { clearTimeout(t); subs.forEach((s) => s.then((off) => off())); };
   });
 </script>
 
