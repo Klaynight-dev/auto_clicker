@@ -9,23 +9,23 @@
   } = $props();
 
   let track = $state<HTMLDivElement>();
-  const index = $derived(Math.max(0, options.findIndex((o) => o.value === value)));
+  const index = $derived(options.findIndex((o) => o.value === value)); // -1 = aucune option (valeur personnalisée)
 
   function onkeydown(event: KeyboardEvent) {
     const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
     if (!step) return;
     event.preventDefault();
-    const next = (index + step + options.length) % options.length;
+    const next = (Math.max(0, index) + step + options.length) % options.length;
     onchange(options[next].value);
     track?.querySelectorAll('button')[next]?.focus();
   }
 </script>
 
 <div bind:this={track} class="segmented segmented--stretch seg" role="radiogroup" aria-label={label} tabindex="-1"
-  style="--i:{index};--n:{options.length}" {onkeydown}>
-  <i class="seg-thumb"></i>
+  style="--i:{Math.max(0, index)};--n:{options.length}" {onkeydown}>
+  <i class="seg-thumb" hidden={index < 0}></i>
   {#each options as option (option.value)}
-    <button type="button" role="radio" aria-checked={option.value === value} tabindex={option.value === value ? 0 : -1}
+    <button type="button" role="radio" aria-checked={option.value === value} tabindex={option.value === value || (index < 0 && option === options[0]) ? 0 : -1}
       class="segmented__option" onclick={() => onchange(option.value)}><span>{option.label}</span></button>
   {/each}
 </div>
