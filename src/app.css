@@ -65,10 +65,10 @@ input { user-select: text; }
 .top .grow { flex: 1; align-self: stretch; }
 
 /* Onglets : la pastille coulisse sous le bouton actif */
-.tabs { position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: 3px; border-radius: 999px; background: var(--surface-container); }
+.tabs { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); padding: 3px; border-radius: 999px; background: var(--surface-container); }
 .tabs button { position: relative; z-index: 1; border: 0; background: none; font: inherit; font-size: 0.82rem; font-weight: 600; padding: 0.3rem 1rem; border-radius: 999px; color: var(--on-surface-variant); cursor: pointer; transition: color 0.2s; }
 .tabs button[aria-selected='true'] { color: var(--on-surface); }
-.tabs .thumb { position: absolute; inset: 3px auto 3px 3px; width: calc(50% - 3px); border-radius: 999px; background: var(--surface-container-lowest); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18); transform: translateX(calc(var(--i) * 100%)); transition: transform 0.28s cubic-bezier(0.32, 0.72, 0, 1); }
+.tabs .thumb { position: absolute; inset: 3px auto 3px 3px; width: calc((100% - 6px) / 3); border-radius: 999px; background: var(--surface-container-lowest); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18); transform: translateX(calc(var(--i) * 100%)); transition: transform 0.28s cubic-bezier(0.32, 0.72, 0, 1); }
 
 
 .upd { border: 0; background: none; font: inherit; font-size: 0.76rem; color: var(--on-surface-variant); cursor: pointer; padding: 0.28rem 0.6rem; border-radius: 999px; transition: background 0.15s; }
@@ -114,6 +114,13 @@ input { user-select: text; }
 .slider .head b { color: var(--primary-color); font-weight: 600; }
 .slider input[type='range'] { width: 100%; accent-color: var(--primary-color); }
 .slider input:disabled { opacity: 0.4; }
+
+/* ── Macro & touches ── */
+.step { grid-template-columns: 1.2rem 1fr 1fr 5.2rem 1fr auto; align-items: center; gap: 0.4rem; padding: 0.5rem 1rem; }
+.step input, .step select { min-width: 0; font: inherit; font-size: 0.85rem; padding: 0.35rem 0.5rem; border-radius: 8px; color: var(--on-surface); background: var(--surface-container); border: 1px solid var(--outline-variant); }
+.keycap { font: 500 0.8rem 'IBM Plex Mono', ui-monospace, Consolas, monospace; padding: 0.35rem 0.8rem; border-radius: 8px; cursor: pointer; color: var(--on-surface); background: var(--surface-container-high); border: 1px solid var(--outline-variant); }
+.keycap.on { border-color: var(--primary-color); color: var(--primary-color); }
+.keycap:disabled { opacity: 0.4; cursor: default; }
 
 /* ── Testeur ── */
 .pad { position: relative; overflow: hidden; height: 420px; border-radius: 20px; display: grid; place-content: center; justify-items: center; gap: 0.5rem; text-align: center; cursor: crosshair; touch-action: none;

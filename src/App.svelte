@@ -18,7 +18,43 @@
   });
   let running = $state(false);
 
-  const toggle = () => invoke(running ? 'stop' : 'start', { cfg: $state.snapshot(cfg) });
+  // Macro et touches déclencheurs : gardés d'une session à l'autre.
+  type Step = { x: number; y: number; button: string; delay: number };
+  const saved = JSON.parse(localStorage.getItem('ac') ?? '{}');
+  let steps = $state<Step[]>(saved.steps ?? []);
+  let hk = $state<Record<'clic' | 'macro', string>>({ clic: 'F1', macro: 'F2', ...saved.hk });
+  let capturing = $state<'clic' | 'macro' | null>(null);
+  let hkErr = $state('');
+  let arming = $state(0); // secondes restantes avant la capture d'un point de macro
+  $effect(() => localStorage.setItem('ac', JSON.stringify({ steps, hk })));
+
+  const toggle = (mode: 'clic' | 'macro' = 'clic') => {
+    if (running) return invoke('stop');
+    if (mode === 'macro' && !steps.length) return;
+    return invoke('start', { cfg: { ...$state.snapshot(cfg), steps: mode === 'macro' ? $state.snapshot(steps) : [] } });
+  };
+  const keyName = (k: string) => k.replace(/Key|Digit/g, '').replace(/\b(ctrl|alt|shift)\b/g, (m) => m[0].toUpperCase() + m.slice(1));
+  const applyKeys = () => invoke('set_hotkeys', { keys: Object.entries(hk) }).then(() => (hkErr = ''), (e) => (hkErr = String(e)));
+  function onkey(e: KeyboardEvent) {
+    if (!capturing) return;
+    e.preventDefault();
+    if (['Control', 'Shift', 'Alt', 'Meta'].includes(e.key)) return;
+    if (e.code !== 'Escape') {
+      hk[capturing] = [e.ctrlKey && 'ctrl', e.altKey && 'alt', e.shiftKey && 'shift', e.code].filter(Boolean).join('+');
+      applyKeys();
+    }
+    capturing = null;
+  }
+  // Compte à rebours pour laisser le temps d'aller placer la souris, puis lit sa position.
+  function addStep() {
+    arming = 3;
+    const t = setInterval(async () => {
+      if (--arming > 0) return;
+      clearInterval(t);
+      const p = await invoke<[number, number] | null>('cursor');
+      if (p) steps.push({ x: p[0], y: p[1], button: 'left', delay: 500 });
+    }, 1000);
+  }
   async function pick() {
     const p = await invoke<[number, number] | null>('cursor');
     if (p) [cfg.x, cfg.y, cfg.fixed] = [p[0], p[1], true];
@@ -51,7 +87,7 @@
   };
 
   const win = getCurrentWindow();
-  let tab = $state<'clic' | 'test'>('clic');
+  let tab = $state<'clic' | 'macro' | 'test'>('clic');
 
   // ── Testeur : capte chaque clic reçu (manuel ou automatique) et trace la courbe des intervalles ──
   const MAX = 60, GAP = 5000, W = 300, H = 100;
@@ -133,18 +169,32 @@
   onMount(() => {
     // La fenêtre est déjà affichée par index.html ; la recherche de mise à jour attend que le premier rendu soit passé.
     const t = setTimeout(check, 1200);
-    const subs = [listen<boolean>('running', (e) => (running = e.payload)), listen('hotkey', toggle)];
+    const subs = [listen<boolean>('running', (e) => (running = e.payload)), listen<'clic' | 'macro'>('hotkey', (e) => !capturing && toggle(e.payload))];
+    applyKeys();
     return () => { clearTimeout(t); subs.forEach((s) => s.then((off) => off())); };
   });
 </script>
+
+<svelte:window onkeydown={onkey} />
+
+{#snippet keyRow(m: 'clic' | 'macro')}
+  <div class="row inline">
+    <div><div class="name">Touche déclencheur</div>
+      <div class="hint">{hkErr || 'Démarre et arrête, même en arrière-plan'}</div></div>
+    <button class="keycap" class:on={capturing === m} onclick={() => (capturing = m)} disabled={running}>
+      {capturing === m ? 'Appuyez sur une touche…' : keyName(hk[m])}
+    </button>
+  </div>
+{/snippet}
 
 <div class="shell">
   <header class="top" data-tauri-drag-region>
     <img src={icon} alt="" />
     <h1>Auto Clicker</h1>
-    <div class="tabs" role="tablist" aria-label="Sections" style="--i:{tab === 'clic' ? 0 : 1}">
+    <div class="tabs" role="tablist" aria-label="Sections" style="--i:{['clic', 'macro', 'test'].indexOf(tab)}">
       <i class="thumb"></i>
       <button role="tab" aria-selected={tab === 'clic'} onclick={() => (tab = 'clic')}>Clic</button>
+      <button role="tab" aria-selected={tab === 'macro'} onclick={() => (tab = 'macro')}>Macro</button>
       <button role="tab" aria-selected={tab === 'test'} onclick={() => (tab = 'test')}>Testeur</button>
     </div>
     <div class="grow" data-tauri-drag-region></div>
@@ -229,6 +279,47 @@
               </div>
             {/if}
           </div>
+          {@render keyRow('clic')}
+        </SectionCard>
+      </section>
+    {:else if tab === 'macro'}
+      <section class="col">
+        <SectionCard flush class="rows card d0" title="Enchaînement de clics">
+          {#each steps as s, i (s)}
+            <div class="row step" transition:slide={{ duration: 200 }}>
+              <b class="tnum">{i + 1}</b>
+              <input type="number" aria-label="X" bind:value={s.x} disabled={running} />
+              <input type="number" aria-label="Y" bind:value={s.y} disabled={running} />
+              <select aria-label="Bouton" bind:value={s.button} disabled={running}>
+                <option value="left">Gauche</option><option value="middle">Milieu</option><option value="right">Droit</option>
+              </select>
+              <input type="number" min="1" aria-label="Attente après le clic (ms)" title="Attente après le clic (ms)" bind:value={s.delay} disabled={running} />
+              <button class="ghost" aria-label="Supprimer l'étape" onclick={() => steps.splice(i, 1)} disabled={running}>✕</button>
+            </div>
+          {:else}
+            <div class="row hint">Aucune étape. Ajoutez un point : le curseur est lu après 3 secondes.</div>
+          {/each}
+          <div class="row">
+            <Button variant="secondary" onclick={addStep} disabled={running || arming > 0}>
+              {arming > 0 ? `Placez le curseur… ${arming}` : 'Ajouter un point (curseur)'}
+            </Button>
+          </div>
+        </SectionCard>
+      </section>
+      <section class="col">
+        <SectionCard flush class="rows card d1">
+          <div class="row pair">
+            <div class="name">Répétition</div>
+            <Segmented label="Répétition" stretch value={cfg.repeat === null ? 'inf' : 'n'}
+              onchange={(v) => (cfg.repeat = v === 'inf' ? null : 1)}
+              options={[{ value: 'inf', label: "Jusqu'à l'arrêt" }, { value: 'n', label: 'Nombre de tours' }]} />
+            {#if cfg.repeat !== null}
+              <div class="more" transition:slide={{ duration: 200 }}>
+                <FormInput type="number" ariaLabel="Nombre de tours" bind:value={cfg.repeat} disabled={running} />
+              </div>
+            {/if}
+          </div>
+          {@render keyRow('macro')}
         </SectionCard>
       </section>
     {:else}
@@ -242,7 +333,7 @@
             <strong class="tnum">{clicks}</strong>
             <span>{clicks === 1 ? 'clic' : 'clics'}</span>
           </div>
-          <p>Cliquez ici, ou placez le curseur sur la zone puis appuyez sur <kbd>F1</kbd>.</p>
+          <p>Cliquez ici, ou placez le curseur sur la zone puis appuyez sur <kbd>{keyName(hk.clic)}</kbd>.</p>
         </div>
       </section>
 
@@ -283,9 +374,9 @@
 
   <footer class="dock">
     <span class="sum tnum">{rateLabel}</span>
-    <button class="go" class:stop={running} onclick={toggle}>
+    <button class="go" class:stop={running} onclick={() => toggle(tab === 'macro' ? 'macro' : 'clic')}>
       <span class="halo"></span>
-      {running ? 'Arrêter' : 'Démarrer'} <kbd>F1</kbd>
+      {running ? 'Arrêter' : 'Démarrer'} <kbd>{keyName(hk[tab === 'macro' ? 'macro' : 'clic'])}</kbd>
     </button>
   </footer>
 </div>
