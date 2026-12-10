@@ -1,4 +1,4 @@
-use enigo::{Button, Coordinate, Direction, Enigo, Key, Keyboard, Mouse, Settings};
+use enigo::{Button, Coordinate, Direction, Enigo, Key, Keyboard, Mouse, Settings, EXT};
 use rand::RngExt;
 use serde::Deserialize;
 use std::sync::{Arc, atomic::{AtomicBool, Ordering}};
@@ -67,24 +67,32 @@ fn bell(rng: &mut impl rand::Rng, spread: f64) -> f64 {
     (rng.random_range(-1.0..1.0) + rng.random_range(-1.0..1.0)) / 2.0 * spread
 }
 
-/// JS `KeyboardEvent.code` → enigo key (letters, digits, F1–F12, arrows and the usual editing keys).
-fn key_of(code: &str) -> Option<Key> {
+/// JS `KeyboardEvent.code` (physical position) → hardware scancode, sent as-is so layout and games' raw input see a real key.
+fn scan_of(code: &str) -> Option<u16> {
+    let row = |keys: &str, first: u16, k: char| keys.find(k).map(|i| first + i as u16);
     let one = |p: &str| code.strip_prefix(p).filter(|r| r.len() == 1).and_then(|r| r.chars().next());
+    if let Some(k) = one("Key") {
+        return row("QWERTYUIOP", 0x10, k).or(row("ASDFGHJKL", 0x1E, k)).or(row("ZXCVBNM", 0x2C, k));
+    }
+    if let Some(d) = one("Digit") {
+        return row("1234567890", 0x02, d);
+    }
+    if let Some(n) = code.strip_prefix('F').and_then(|n| n.parse::<u16>().ok()) {
+        return match n { 1..=10 => Some(0x3A + n), 11 | 12 => Some(0x57 + n - 11), _ => None };
+    }
     Some(match code {
-        _ if one("Key").is_some() => Key::Unicode(one("Key")?.to_ascii_lowercase()),
-        _ if one("Digit").is_some() => Key::Unicode(one("Digit")?),
-        "Enter" => Key::Return, "Tab" => Key::Tab, "Space" => Key::Space, "Escape" => Key::Escape,
-        "Backspace" => Key::Backspace, "Delete" => Key::Delete,
-        "ArrowUp" => Key::UpArrow, "ArrowDown" => Key::DownArrow, "ArrowLeft" => Key::LeftArrow, "ArrowRight" => Key::RightArrow,
-        "Home" => Key::Home, "End" => Key::End, "PageUp" => Key::PageUp, "PageDown" => Key::PageDown,
-        "F1" => Key::F1, "F2" => Key::F2, "F3" => Key::F3, "F4" => Key::F4, "F5" => Key::F5, "F6" => Key::F6,
-        "F7" => Key::F7, "F8" => Key::F8, "F9" => Key::F9, "F10" => Key::F10, "F11" => Key::F11, "F12" => Key::F12,
+        "Escape" => 0x01, "Minus" => 0x0C, "Equal" => 0x0D, "Backspace" => 0x0E, "Tab" => 0x0F,
+        "BracketLeft" => 0x1A, "BracketRight" => 0x1B, "Enter" => 0x1C, "Semicolon" => 0x27, "Quote" => 0x28,
+        "Backquote" => 0x29, "Backslash" => 0x2B, "Comma" => 0x33, "Period" => 0x34, "Slash" => 0x35,
+        "IntlBackslash" => 0x56, "Space" => 0x39,
+        "Delete" => 0x53 | EXT, "Home" => 0x47 | EXT, "End" => 0x4F | EXT, "PageUp" => 0x49 | EXT, "PageDown" => 0x51 | EXT,
+        "ArrowUp" => 0x48 | EXT, "ArrowLeft" => 0x4B | EXT, "ArrowRight" => 0x4D | EXT, "ArrowDown" => 0x50 | EXT,
         _ => return None,
     })
 }
 
 /// The key of a combo: a keyboard key or a mouse button ("Mouse0" left, 1 middle, 2 right, 3 back, 4 forward: JS `button` numbers).
-enum Main { Key(Key), Mouse(Button) }
+enum Main { Key(u16), Mouse(Button) }
 
 fn main_of(code: &str) -> Option<Main> {
     if let Some(n) = code.strip_prefix("Mouse") {
@@ -93,7 +101,7 @@ fn main_of(code: &str) -> Option<Main> {
             _ => return None,
         }));
     }
-    key_of(code).map(Main::Key)
+    scan_of(code).map(Main::Key)
 }
 
 /// Presses the modifiers, taps the key or clicks the button (at the current cursor), releases in reverse. An unknown name does nothing.
@@ -102,19 +110,19 @@ fn press_combo(enigo: &mut Enigo, combo: &str) {
     let mut main = None;
     for part in combo.split('+') {
         match part {
-            "ctrl" => mods.push(Key::Control),
-            "alt" => mods.push(Key::Alt),
-            "shift" => mods.push(Key::Shift),
+            "ctrl" => mods.push(0x1D),
+            "alt" => mods.push(0x38),
+            "shift" => mods.push(0x2A),
             code => main = main_of(code),
         }
     }
     let Some(main) = main else { return };
-    for m in &mods { let _ = enigo.key(*m, Direction::Press); }
+    for m in &mods { let _ = enigo.raw(*m, Direction::Press); }
     match main {
-        Main::Key(k) => { let _ = enigo.key(k, Direction::Click); }
+        Main::Key(k) => { let _ = enigo.raw(k, Direction::Click); }
         Main::Mouse(b) => { let _ = enigo.button(b, Direction::Click); }
     }
-    for m in mods.iter().rev() { let _ = enigo.key(*m, Direction::Release); }
+    for m in mods.iter().rev() { let _ = enigo.raw(*m, Direction::Release); }
 }
 
 /// Runs the macro `repeat` times (None = until stopped). `on_step(index, cycle)` reports progress.
@@ -225,17 +233,19 @@ mod tests {
 
     #[test]
     fn key_names_map() {
-        assert!(matches!(key_of("KeyS"), Some(Key::Unicode('s'))));
-        assert!(matches!(key_of("Digit4"), Some(Key::Unicode('4'))));
-        assert!(matches!(key_of("F7"), Some(Key::F7)));
-        assert!(key_of("KeyAB").is_none() && key_of("Nope").is_none());
+        assert_eq!(scan_of("KeyS"), Some(0x1F));
+        assert_eq!(scan_of("Digit4"), Some(0x05));
+        assert_eq!(scan_of("F7"), Some(0x41));
+        assert_eq!(scan_of("F11"), Some(0x57));
+        assert_eq!(scan_of("Backquote"), Some(0x29));
+        assert!(scan_of("KeyAB").is_none() && scan_of("Nope").is_none());
     }
 
     #[test]
     fn mouse_buttons_are_valid_keys() {
         assert!(matches!(main_of("Mouse0"), Some(Main::Mouse(Button::Left))));
         assert!(matches!(main_of("Mouse4"), Some(Main::Mouse(Button::Forward))));
-        assert!(main_of("Mouse9").is_none() && matches!(main_of("F7"), Some(Main::Key(Key::F7))));
+        assert!(main_of("Mouse9").is_none() && matches!(main_of("F7"), Some(Main::Key(0x41))));
     }
 
     #[test]
