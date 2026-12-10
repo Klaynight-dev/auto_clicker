@@ -1,0 +1,24 @@
+[package]
+name = "auto_clicker"
+version = "0.1.0"
+edition = "2024"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+enigo = "0.6.1"
+global-hotkey = "0.11.0"
+rand = "0.10.5"
+tauri-plugin-updater = "2"
+tauri-plugin-process = "2"
+
+[profile.release]
+opt-level = "s"   # smaller binary = fewer pages to load at launch
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

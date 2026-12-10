@@ -1,0 +1,23 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Auto Clicker",
+  "version": "0.1.0",
+  "identifier": "dev.autoclicker.app",
+  "build": {
+    "beforeDevCommand": "bun run dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "bun run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [{ "title": "Auto Clicker", "width": 900, "height": 600, "decorations": false, "resizable": false, "maximizable": false, "center": true, "visible": false }],
+    "security": { "csp": null }
+  },
+  "bundle": { "active": true, "targets": "all", "createUpdaterArtifacts": true },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDY0MEYwNjc2OTQ1QURFRDIKUldUUzNscVVkZ1lQWkEyeUxPUTVNS0p0cHJWd20zNFNiSTBYOS94MnhodlcwdnNQMUtabWxHMUQK",
+      "endpoints": ["https://github.com/Klaynight-dev/auto_clicker/releases/latest/download/latest.json"]
+    }
+  }
+}
