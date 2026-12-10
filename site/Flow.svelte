@@ -11,11 +11,13 @@
   const sleep = (t: number) => new Promise((r) => setTimeout(r, t));
   const sign = (v: number) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v);
 
+  // Chaque exécution repart de zéro et ne touche plus à l'état dès qu'elle n'est plus la courante.
   async function loop(id: number) {
-    while (running && id === token) {
-      active = 0; await sleep(260);
-      delay = Math.round(BASE * (1 + (Math.random() * 2 - 1) * JIT)); active = 1; await sleep(320);
-      dx = Math.round((Math.random() * 2 - 1) * 4); dy = Math.round((Math.random() * 2 - 1) * 4); active = 2; await sleep(320);
+    const alive = () => running && id === token;
+    while (alive()) {
+      active = 0; await sleep(260); if (!alive()) return;
+      delay = Math.round(BASE * (1 + (Math.random() * 2 - 1) * JIT)); active = 1; await sleep(320); if (!alive()) return;
+      dx = Math.round((Math.random() * 2 - 1) * 4); dy = Math.round((Math.random() * 2 - 1) * 4); active = 2; await sleep(320); if (!alive()) return;
       active = 3; log = [{ id: n, n: ++n, delay, dx, dy }, ...log].slice(0, 4); await sleep(Math.max(120, delay - 900 > 0 ? delay : 360));
     }
   }
@@ -26,7 +28,7 @@
   async function demo(id: number) {
     while (id === auto) {
       cur = 'on'; await sleep(1100); if (id !== auto) return;
-      await hit(); running = true; loop(++token);
+      await hit(); log = []; n = 0; delay = 0; running = true; loop(++token);
       await sleep(4200); if (id !== auto) return;
       await hit(); running = false; token++; active = -1;
       await sleep(500); cur = 'away'; await sleep(2200);
