@@ -45,6 +45,10 @@ bun run build:site     # construit le site vitrine dans dist-site/
 | `pin(on, corner)` | épingle la fenêtre dans un coin |
 | `ready` | affiche la fenêtre une fois l'UI chargée |
 
+## Documentation
+
+Voir [`docs/`](docs/README.md) : utilisation, macros, humanisation, architecture, développement.
+
 ## Site (GitHub Pages)
 
 Le site vitrine vit dans [`site/`](site) (Svelte + `@kotbo/ui`, palette inspirée de [klaynight.fr](https://klaynight.fr)) et est déployé automatiquement à chaque tag `v*` par [`pages.yml`](.github/workflows/pages.yml).
@@ -52,7 +56,7 @@ Le site vitrine vit dans [`site/`](site) (Svelte + `@kotbo/ui`, palette inspiré
 ## Release et mises à jour
 
 Tout passe par un tag. `git tag v0.2.0 && git push origin v0.2.0` déclenche :
-- [`release.yml`](.github/workflows/release.yml) : compile Windows, macOS (Apple Silicon + Intel) et Linux, crée la release GitHub avec les installeurs signés et `latest.json` ;
+- [`release.yml`](.github/workflows/release.yml) : compile Windows, crée la release GitHub avec les installeurs signés et `latest.json` ;
 - [`pages.yml`](.github/workflows/pages.yml) : redéploie le site.
 
 La version de l'app est celle du tag. Dans l'app, un bouton unique recherche, télécharge, installe et relance.
