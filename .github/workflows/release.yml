@@ -26,6 +26,15 @@ jobs:
         run: |
           V="${GITHUB_REF_NAME#v}"
           bun -e "const f='src-tauri/tauri.conf.json';const c=JSON.parse(await Bun.file(f).text());c.version='$V';await Bun.write(f,JSON.stringify(c,null,2))"
+      # Les notes de la release viennent de CHANGELOG.md (la même source que la fenêtre « Nouveautés » de l'appli).
+      - name: Notes from CHANGELOG.md
+        id: notes
+        shell: bash
+        run: |
+          V="${GITHUB_REF_NAME#v}"
+          awk -v v="$V" '/^## /{p=($2==v)} p&&/^- /' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          test -s "$RUNNER_TEMP/notes.md" || { echo "CHANGELOG.md n'a pas de section pour $V"; exit 1; }
+          { echo 'body<<NOTES_EOF'; cat "$RUNNER_TEMP/notes.md"; echo NOTES_EOF; } >> "$GITHUB_OUTPUT"
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -34,6 +43,6 @@ jobs:
         with:
           tagName: ${{ github.ref_name }}
           releaseName: Auto Clicker ${{ github.ref_name }}
-          releaseBody: Voir les assets pour télécharger l'installeur de votre système.
+          releaseBody: ${{ steps.notes.outputs.body }}
           releaseDraft: false
           prerelease: false
