@@ -1,6 +1,6 @@
 # Auto Clicker
 
-Petit auto-clicker de bureau (Windows) construit avec **Tauri 2**, **Svelte 5** et **Rust**, avec l'interface [`@kotbo/ui`](https://github.com/Klaynight-dev).
+Petit auto-clicker de bureau (Windows) construit avec **Tauri 2**, **Svelte 5** et **Rust**, avec l'interface [`@kotbo/ui`](https://github.com/Kotbo-Bot/kotbo-ui).
 
 🌐 **Site : https://klaynight-dev.github.io/auto_clicker/**
 
