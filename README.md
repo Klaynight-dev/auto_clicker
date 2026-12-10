@@ -11,7 +11,8 @@ Petit auto-clicker de bureau (Windows) construit avec **Tauri 2**, **Svelte 5** 
 - Répétition infinie ou nombre de fois défini
 - Position actuelle du curseur ou position fixe (bouton « Capturer »)
 - Humanisation : variation d'intervalle, décalage de position, pauses aléatoires
-- Raccourci global **F1** pour démarrer / arrêter
+- Raccourcis globaux pour démarrer / arrêter (**F1** clics, **F2** macro par défaut, modifiables)
+- Macros : enchaînement de clics à des positions X/Y précises, dans l'ordre
 
 ## Développement
 
