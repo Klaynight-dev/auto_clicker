@@ -7,7 +7,7 @@ edition = "2024"
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-tauri = { version = "2", features = [] }
+tauri = { version = "2", features = ["tray-icon"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 enigo = "0.6.1"
@@ -15,6 +15,7 @@ global-hotkey = "0.11.0"
 rand = "0.10.5"
 tauri-plugin-updater = "2"
 tauri-plugin-process = "2"
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_LibraryLoader", "Win32_System_Threading", "Win32_UI_WindowsAndMessaging"] }
 
 [profile.release]
 opt-level = "s"   # smaller binary = fewer pages to load at launch

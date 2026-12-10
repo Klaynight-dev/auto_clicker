@@ -1,11 +1,15 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod clicker;
+mod picker;
 
 use clicker::Config;
 use global_hotkey::{GlobalHotKeyEvent, GlobalHotKeyManager, HotKeyState, hotkey::HotKey};
 use std::sync::{Arc, Mutex, atomic::{AtomicBool, Ordering}};
+use tauri::menu::{Menu, MenuItem};
+use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::window::Color;
+use tauri::WindowEvent;
 use tauri::{AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, State, Theme, WebviewWindow};
 
 #[derive(Default)]
@@ -45,8 +49,8 @@ fn start(cfg: Config, app: AppHandle, running: State<Running>) {
     if running.0.swap(true, Ordering::SeqCst) {
         return; // already running
     }
-    let done = app.clone();
-    clicker::spawn(cfg, running.0.clone(), move || {
+    let (done, steps) = (app.clone(), app.clone());
+    clicker::spawn(cfg, running.0.clone(), move |i, cycle| { let _ = steps.emit("step", (i, cycle)); }, move || {
         let _ = done.emit("running", false);
     });
     let _ = app.emit("running", true);
@@ -66,6 +70,19 @@ fn ready(win: WebviewWindow) {
 #[tauri::command]
 fn cursor() -> Option<(i32, i32)> {
     clicker::cursor()
+}
+
+/// Next left click anywhere (except on our window) is swallowed and sent back as "picked" [x, y].
+#[tauri::command]
+fn pick_click(app: AppHandle, win: WebviewWindow) -> Result<(), String> {
+    let hwnd = win.hwnd().map_err(|e| e.to_string())?.0 as isize;
+    picker::pick(hwnd, Box::new(move |p| { let _ = app.emit("picked", p); }));
+    Ok(())
+}
+
+#[tauri::command]
+fn cancel_pick() {
+    picker::cancel();
 }
 
 /// Pinned = tiny always-on-top window parked in a work-area corner ("tl", "tr", "bl", "br"); unpinned = back to normal.
@@ -91,7 +108,7 @@ fn main() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
         .manage(Running::default())
-        .invoke_handler(tauri::generate_handler![start, stop, cursor, ready, set_hotkeys, pin])
+        .invoke_handler(tauri::generate_handler![start, stop, cursor, ready, set_hotkeys, pin, pick_click, cancel_pick])
         .setup(|app| {
             // Native background matching the page, so the window never flashes white while the webview loads.
             if let Some(w) = app.get_webview_window("main") {
@@ -114,7 +131,29 @@ fn main() {
                     }
                 }
             });
+            // Tray icon: the app lives on in the background; left click or "Ouvrir" shows the window, "Quitter" exits.
+            let show = |a: &AppHandle| if let Some(w) = a.get_webview_window("main") { let _ = w.show(); let _ = w.unminimize(); let _ = w.set_focus(); };
+            let menu = Menu::with_items(app, &[
+                &MenuItem::with_id(app, "open", "Ouvrir", true, None::<&str>)?,
+                &MenuItem::with_id(app, "quit", "Quitter", true, None::<&str>)?,
+            ])?;
+            TrayIconBuilder::new()
+                .icon(app.default_window_icon().unwrap().clone())
+                .tooltip("Auto Clicker")
+                .menu(&menu)
+                .show_menu_on_left_click(false)
+                .on_menu_event(move |a, e| match e.id.as_ref() { "open" => show(a), _ => a.exit(0) })
+                .on_tray_icon_event(move |t, e| {
+                    if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } = e { show(t.app_handle()) }
+                })
+                .build(app)?;
             Ok(())
+        })
+        .on_window_event(|w, e| {
+            if let WindowEvent::CloseRequested { api, .. } = e {
+                api.prevent_close(); // closing = hide to tray
+                let _ = w.hide();
+            }
         })
         .run(tauri::generate_context!())
         .expect("tauri error");
