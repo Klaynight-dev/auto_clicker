@@ -60,6 +60,7 @@ h2 { font: 700 clamp(1.8rem, 3.6vw, 2.6rem)/1.05 var(--font-display); letter-spa
 .icon .moon .rays { transform: rotate(90deg) scale(.4); opacity: 0; }
 .icon .moon .disc { transform: scale(1.75); }
 .icon .moon .bite { transform: scale(1.35); }
+@media (max-width: 520px) { .bar { gap: .5rem; padding-left: .8rem; } .brand small { display: none; } .brand { min-width: 0; } .brand span { overflow: hidden; text-overflow: ellipsis; } .right .btn { padding: 0 1rem; } } /* sinon le bouton déborde de la pilule */
 @media (max-width: 1280px) { .links { display: none; } } /* brand + 6 liens + thème + bouton demandent ~1220px */
 
 /* Changement de thème : le nouveau se révèle en cercle depuis le bouton. */
