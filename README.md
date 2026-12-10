@@ -29,6 +29,22 @@ bun run tauri build    # génère l'installeur
 bun run build:site     # construit le site vitrine dans dist-site/
 ```
 
+## Architecture
+
+- `src/` : interface Svelte 5 (`App.svelte` = écran principal, `Segmented.svelte` = sélecteur).
+- `src-tauri/src/clicker.rs` : boucle de clic (`Config`, `Step`, `Btn`, `spawn`), lecture du curseur.
+- `src-tauri/src/picker.rs` : sélection d'un point à l'écran (`pick` / `cancel`).
+- `src-tauri/src/main.rs` : commandes Tauri exposées au front :
+
+| Commande | Rôle |
+|---|---|
+| `start(cfg)` / `stop` | lance / arrête les clics |
+| `set_hotkeys(keys)` | enregistre les raccourcis globaux |
+| `cursor` | position actuelle du curseur |
+| `pick_click` / `cancel_pick` | capture d'une position par clic à l'écran |
+| `pin(on, corner)` | épingle la fenêtre dans un coin |
+| `ready` | affiche la fenêtre une fois l'UI chargée |
+
 ## Site (GitHub Pages)
 
 Le site vitrine vit dans [`site/`](site) (Svelte + `@kotbo/ui`, palette inspirée de [klaynight.fr](https://klaynight.fr)) et est déployé automatiquement à chaque tag `v*` par [`pages.yml`](.github/workflows/pages.yml).
