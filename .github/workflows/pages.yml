@@ -2,7 +2,6 @@ name: Deploy site to GitHub Pages
 on:
   push:
     branches: [main]
-    tags: ['v*']
     paths: ['site/**', 'vite.site.config.ts', 'package.json', 'bun.lock', '.github/workflows/pages.yml']
   workflow_dispatch:
 permissions:
