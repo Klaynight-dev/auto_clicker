@@ -2,7 +2,7 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 
-// shortcut: toute icône demandée à un composant @kotbo/ui devient invisible ; retirer ce plugin si l'app en utilise un jour.
+// shortcut: toute icône demandée à un composant @kotbo/ui devient invisible, sauf la croix (voir NoIcon.svelte) ; ajouter ici les autres si l'app en utilise.
 const noKotboIcons = {
   name: 'no-kotbo-icons',
   enforce: 'pre' as const,
