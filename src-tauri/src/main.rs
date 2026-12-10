@@ -3,13 +3,42 @@
 mod clicker;
 
 use clicker::Config;
-use global_hotkey::{GlobalHotKeyEvent, GlobalHotKeyManager, HotKeyState, hotkey::{Code, HotKey}};
-use std::sync::{Arc, atomic::{AtomicBool, Ordering}};
+use global_hotkey::{GlobalHotKeyEvent, GlobalHotKeyManager, HotKeyState, hotkey::HotKey};
+use std::sync::{Arc, Mutex, atomic::{AtomicBool, Ordering}};
 use tauri::window::Color;
 use tauri::{AppHandle, Emitter, Manager, State, Theme, WebviewWindow};
 
 #[derive(Default)]
 struct Running(Arc<AtomicBool>);
+
+/// The manager is only ever touched from the main thread (sync commands run there), so Send is safe.
+struct Mgr(GlobalHotKeyManager);
+unsafe impl Send for Mgr {}
+
+struct Hotkeys {
+    mgr: Mutex<Mgr>,
+    bound: Arc<Mutex<Vec<(HotKey, String)>>>, // hotkey → name the UI gave it ("clic", "macro")
+}
+
+/// Replaces every global hotkey: `keys` = [(name, "ctrl+KeyA")…]. The UI gets the name back in "hotkey".
+#[tauri::command]
+fn set_hotkeys(keys: Vec<(String, String)>, hk: State<Hotkeys>) -> Result<(), String> {
+    let mgr = hk.mgr.lock().unwrap();
+    let mut bound = hk.bound.lock().unwrap();
+    for (k, _) in bound.drain(..) {
+        let _ = mgr.0.unregister(k);
+    }
+    let mut err = None;
+    for (name, key) in keys {
+        let r = key.parse::<HotKey>().map_err(|e| e.to_string()).and_then(|k| {
+            mgr.0.register(k).map_err(|e| format!("{key} : {e}"))?;
+            bound.push((k, name));
+            Ok(())
+        });
+        err = err.or(r.err());
+    }
+    err.map_or(Ok(()), Err)
+}
 
 #[tauri::command]
 fn start(cfg: Config, app: AppHandle, running: State<Running>) {
@@ -44,7 +73,7 @@ fn main() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
         .manage(Running::default())
-        .invoke_handler(tauri::generate_handler![start, stop, cursor, ready])
+        .invoke_handler(tauri::generate_handler![start, stop, cursor, ready, set_hotkeys])
         .setup(|app| {
             // Native background matching the page, so the window never flashes white while the webview loads.
             if let Some(w) = app.get_webview_window("main") {
@@ -54,16 +83,16 @@ fn main() {
                 };
                 let _ = w.set_background_color(Some(c));
             }
-            // The UI owns the config, so F1 just tells it to toggle.
-            let mgr = GlobalHotKeyManager::new()?;
-            // F1 déjà pris par une autre appli : l'app s'ouvre quand même (le bouton reste utilisable).
-            let _ = mgr.register(HotKey::new(None, Code::F1));
-            Box::leak(Box::new(mgr)); // must outlive the app or F1 stops working
+            // The UI owns the config and the key bindings (set_hotkeys); a hotkey press just tells it which one fired.
+            let bound = Arc::new(Mutex::new(Vec::new()));
+            app.manage(Hotkeys { mgr: Mutex::new(Mgr(GlobalHotKeyManager::new()?)), bound: bound.clone() });
             let handle = app.handle().clone();
             std::thread::spawn(move || {
                 for e in GlobalHotKeyEvent::receiver() {
-                    if e.state == HotKeyState::Pressed {
-                        let _ = handle.emit("hotkey", ());
+                    if e.state != HotKeyState::Pressed { continue; }
+                    let name = bound.lock().unwrap().iter().find(|(k, _)| k.id() == e.id).map(|(_, n)| n.clone());
+                    if let Some(n) = name {
+                        let _ = handle.emit("hotkey", n);
                     }
                 }
             });
