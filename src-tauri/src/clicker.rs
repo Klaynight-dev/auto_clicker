@@ -3,7 +3,7 @@ use rand::RngExt;
 use serde::Deserialize;
 use std::sync::{Arc, atomic::{AtomicBool, Ordering}};
 use std::thread::sleep;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 #[derive(Clone, Copy, PartialEq, Debug, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -27,14 +27,22 @@ pub fn cursor() -> Option<(i32, i32)> {
     Enigo::new(&Settings::default()).ok()?.location().ok()
 }
 
-/// Sleeps in small slices so Stop reacts quickly even on long intervals.
-fn wait(ms: u64, run: &AtomicBool) {
-    let mut left = ms;
-    while left > 0 && run.load(Ordering::SeqCst) {
-        let step = left.min(20);
-        sleep(Duration::from_millis(step));
-        left -= step;
+/// Waits until `deadline`: sleeps in small slices (Stop reacts quickly), spins the last
+/// 2 ms because Windows sleeps overshoot by up to ~15 ms, which capped the rate near 60/s.
+fn wait_until(deadline: Instant, run: &AtomicBool) {
+    while run.load(Ordering::SeqCst) {
+        let left = deadline.saturating_duration_since(Instant::now());
+        if left.is_zero() { break; }
+        if left > Duration::from_millis(3) {
+            sleep((left - Duration::from_millis(2)).min(Duration::from_millis(20)));
+        } else {
+            std::hint::spin_loop();
+        }
     }
+}
+
+fn wait(ms: f64, run: &AtomicBool) {
+    wait_until(Instant::now() + Duration::from_secs_f64(ms / 1000.0), run);
 }
 
 /// Sum of two uniforms: bell-shaped, so delays cluster near the mean like a human's.
@@ -59,7 +67,10 @@ pub fn spawn(c: Config, run: Arc<AtomicBool>, on_done: impl FnOnce() + Send + 's
         let base = base.max(1) as f64;
         let mut left = c.repeat;
 
+        // Hold/gap times are capped by the interval so fast rates stay reachable.
+        let hold_max = (base / 3.0).min(80.0);
         while run.load(Ordering::SeqCst) {
+            let start = Instant::now();
             if c.fixed {
                 let j = c.pos_jitter as f64;
                 let (dx, dy) = (bell(&mut rng, 2.0 * j) as i32, bell(&mut rng, 2.0 * j) as i32);
@@ -67,10 +78,10 @@ pub fn spawn(c: Config, run: Arc<AtomicBool>, on_done: impl FnOnce() + Send + 's
             }
             for i in 0..if c.double { 2 } else { 1 } {
                 if i == 1 {
-                    wait(rng.random_range(50..120), &run);
+                    wait(rng.random_range(0.5..1.5) * hold_max, &run);
                 }
                 let _ = enigo.button(button, Direction::Press);
-                wait(rng.random_range(20..80), &run); // humans hold the button down briefly
+                wait(rng.random_range(0.25..1.0) * hold_max, &run); // humans hold the button down briefly
                 let _ = enigo.button(button, Direction::Release);
             }
             if let Some(n) = &mut left {
@@ -81,7 +92,8 @@ pub fn spawn(c: Config, run: Arc<AtomicBool>, on_done: impl FnOnce() + Send + 's
             if c.pauses && rng.random_bool(0.03) {
                 d += rng.random_range(300.0..1500.0);
             }
-            wait(d.max(1.0) as u64, &run);
+            // Measured from the cycle start so hold time doesn't add to the interval.
+            wait_until(start + Duration::from_secs_f64(d.max(1.0) / 1000.0), &run);
         }
         run.store(false, Ordering::SeqCst);
         on_done();
@@ -91,6 +103,18 @@ pub fn spawn(c: Config, run: Arc<AtomicBool>, on_done: impl FnOnce() + Send + 's
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn one_ms_cycles_reach_about_1000_per_second() {
+        let run = AtomicBool::new(true);
+        let t = Instant::now();
+        for _ in 0..500 {
+            let start = Instant::now();
+            wait_until(start + Duration::from_millis(1), &run);
+        }
+        let ms = t.elapsed().as_millis();
+        assert!(ms < 600, "500 cycles of 1 ms took {ms} ms");
+    }
 
     #[test]
     fn bell_stays_in_spread() {
