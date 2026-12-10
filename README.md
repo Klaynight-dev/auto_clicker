@@ -14,6 +14,10 @@ Petit auto-clicker de bureau (Windows) construit avec **Tauri 2**, **Svelte 5** 
 - Raccourcis globaux pour démarrer / arrêter (**F1** clics, **F2** macro par défaut, modifiables)
 - Macros : enchaînement de clics à des positions X/Y précises, dans l'ordre
 
+## Jeux (Minecraft…)
+
+Pour les jeux comme Minecraft, préférez [JAAJ Clicker](https://github.com/wheezaa/JAAJ-Clicker/), pensé pour ça. Cet auto-clicker simule la souris au niveau du système et n'est pas adapté aux jeux.
+
 ## Développement
 
 Prérequis : [Bun](https://bun.sh), [Rust](https://rustup.rs) et les [prérequis Tauri](https://tauri.app/start/prerequisites/).
