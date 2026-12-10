@@ -20,6 +20,16 @@
     ['🔒', 'Il envoie des données quelque part ?', 'Non. Tout reste sur ton PC, il n’y a ni compte ni connexion.'],
   ];
 
+  let docOpen = $state<number | null>(0);
+  const docs = [
+    ['⏱️', 'Régler l’intervalle', 'Indique heures, minutes, secondes et millisecondes entre deux clics. Choisis le bouton (gauche, milieu, droit), simple ou double clic, puis une répétition infinie ou un nombre de fois défini.'],
+    ['⌨️', 'Démarrer et arrêter', 'Les raccourcis fonctionnent même quand la fenêtre est en arrière-plan : <b>F1</b> lance ou arrête les clics, <b>F2</b> la macro par défaut. Tu peux les modifier près du bouton Démarrer.'],
+    ['🎯', 'Choisir où cliquer', 'Par défaut, le clic part de la position actuelle du curseur. Pour une position fixe, utilise « Capturer » puis clique à l’endroit voulu sur l’écran.'],
+    ['🧑', 'Humanisation', 'Varie l’intervalle, décale légèrement la position et ajoute des pauses aléatoires pour que les clics ressemblent à ceux d’une vraie personne.'],
+    ['📋', 'Macros', 'Enchaîne des clics à des positions X/Y précises, dans l’ordre, avec un délai et un bouton pour chaque étape.'],
+    ['📌', 'Épingler la fenêtre', 'Garde la fenêtre dans un coin de l’écran, en version compacte, pour garder les touches déclencheurs à portée.'],
+  ];
+
   let theme = $state(document.documentElement.dataset.theme as 'dark' | 'light');
   let scrolled = $state(false);
   let switching = false;
@@ -92,7 +102,7 @@
   <div class="bar glass-solid" class:scrolled>
     <a class="brand" href="#top"><img src="./icon.svg" alt="" /><span>Auto Clicker</span><small>Bêta</small></a>
     <nav class="links glass-solid" aria-label="Sections">
-      <a href="#fonctions">Fonctionnalités</a><a href="#principe">Principe</a><a href="#download">Télécharger</a><a href="#faq">FAQ</a>
+      <a href="#fonctions">Fonctionnalités</a><a href="#principe">Principe</a><a href="#docs">Documentation</a><a href="#download">Télécharger</a><a href="#faq">FAQ</a>
       <a href={repo} target="_blank" rel="noopener"><Papicon icon="code" size={16} />Code source</a>
     </nav>
     <div class="right">
@@ -126,6 +136,20 @@
   <Flow />
 
   <Download {repo} detected={os} />
+
+  <section id="docs" class="faq reveal">
+    <h2>Documentation</h2>
+    <div class="qs">
+      {#each docs as [e, q, a], n}
+        <div class="qa glass-solid" class:open={docOpen === n}>
+          <button id="d{n}" aria-expanded={docOpen === n} aria-controls="da{n}" onclick={() => (docOpen = docOpen === n ? null : n)}>
+            <span class="emo" aria-hidden="true">{e}</span><span class="q">{q}</span><span class="plus" aria-hidden="true"><i></i><i></i></span>
+          </button>
+          <div class="body" id="da{n}" role="region" aria-labelledby="d{n}"><div class="inner"><p>{@html a}</p></div></div>
+        </div>
+      {/each}
+    </div>
+  </section>
 
   <section id="faq" class="faq reveal">
     <h2>Questions fréquentes</h2>
