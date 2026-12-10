@@ -32,11 +32,11 @@ h2 { font: 700 clamp(1.8rem, 3.6vw, 2.6rem)/1.05 var(--font-display); letter-spa
 /* Barre flottante */
 .bar-wrap { position: fixed; z-index: 40; inset: 0 0 auto; display: flex; justify-content: center; padding: .75rem .75rem 0; pointer-events: none; animation: drop .7s cubic-bezier(.2,.8,.2,1) both; }
 @keyframes drop { from { transform: translateY(-120%); } }
-.bar { pointer-events: auto; display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; padding: .5rem .6rem .5rem 1.2rem; border-radius: 99px; width: min(1140px, 100%); transition: width .55s cubic-bezier(.2,.8,.2,1), backdrop-filter .3s; backdrop-filter: blur(14px); }
+.bar { pointer-events: auto; display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; padding: .5rem .6rem .5rem 1.2rem; border-radius: 99px; width: min(1200px, 100%); transition: width .55s cubic-bezier(.2,.8,.2,1), backdrop-filter .3s; backdrop-filter: blur(14px); }
 .bar { transition: width .55s cubic-bezier(.2,.8,.2,1), background-color .4s, border-color .4s, outline-color .4s, box-shadow .4s, backdrop-filter .4s; }
 /* En haut de page, la barre est nue : le contour n'apparaît qu'au défilement. */
 :root[data-theme] .bar:not(.scrolled) { background-color: transparent; border-color: transparent; outline-color: transparent; box-shadow: none; backdrop-filter: none; }
-.bar.scrolled { width: min(1080px, 100%); }
+.bar.scrolled { width: min(1180px, 100%); }
 .brand { display: flex; align-items: center; gap: .6rem; font: 700 1.1rem var(--font-display); text-decoration: none; white-space: nowrap; }
 .brand img { width: 30px; border-radius: 9px; }
 .brand small { font: 700 .65rem var(--font-body); letter-spacing: .08em; text-transform: uppercase; color: var(--color-on-surface-variant); }
