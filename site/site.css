@@ -33,13 +33,21 @@ h2 { font: 700 clamp(1.8rem, 3.6vw, 2.6rem)/1.05 var(--font-display); letter-spa
 .bar-wrap { position: fixed; z-index: 40; inset: 0 0 auto; display: flex; justify-content: center; padding: .75rem .75rem 0; pointer-events: none; animation: drop .7s cubic-bezier(.2,.8,.2,1) both; }
 @keyframes drop { from { transform: translateY(-120%); } }
 .bar { pointer-events: auto; display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; padding: .5rem .6rem .5rem 1.2rem; border-radius: 99px; width: min(1140px, 100%); transition: width .55s cubic-bezier(.2,.8,.2,1), backdrop-filter .3s; backdrop-filter: blur(14px); }
+.bar { transition: width .55s cubic-bezier(.2,.8,.2,1), background-color .4s, border-color .4s, outline-color .4s, box-shadow .4s, backdrop-filter .4s; }
+/* En haut de page, la barre est nue : le contour n'apparaît qu'au défilement. */
+:root[data-theme] .bar:not(.scrolled) { background-color: transparent; border-color: transparent; outline-color: transparent; box-shadow: none; backdrop-filter: none; }
 .bar.scrolled { width: min(1080px, 100%); }
 .brand { display: flex; align-items: center; gap: .6rem; font: 700 1.1rem var(--font-display); text-decoration: none; white-space: nowrap; }
 .brand img { width: 30px; border-radius: 9px; }
 .brand small { font: 700 .65rem var(--font-body); letter-spacing: .08em; text-transform: uppercase; color: var(--color-on-surface-variant); }
 .links { display: flex; gap: .2rem; padding: .3rem; border-radius: 99px; box-shadow: none; }
 .links a { display: inline-flex; align-items: center; gap: .4rem; padding: .55rem 1.05rem; border-radius: 99px; font-weight: 600; font-size: .92rem; white-space: nowrap; text-decoration: none; transition: background-color .15s, box-shadow .15s; }
-.links a:hover { background: var(--color-surface-container-lowest); box-shadow: 0 0 0 1px rgb(0 0 0 / .07), 0 1px 2px rgb(0 0 0 / .06); }
+/* Survol bien lisible dans les deux thèmes : un voile d'encre plutôt qu'une teinte de surface. */
+.links a:hover, .links a:focus-visible { background: color-mix(in srgb, var(--color-on-surface) 13%, transparent); outline: none; }
+.links a:active { background: color-mix(in srgb, var(--color-on-surface) 20%, transparent); }
+.links a { transition: background-color .15s, transform .15s; } .links a:hover { transform: translateY(-1px); }
+/* Une fois la page défilée, la pastille des liens perd son contour : la barre porte déjà le sien. */
+:root[data-theme] .bar.scrolled .links { background-color: transparent; border-color: transparent; outline-color: transparent; box-shadow: none; }
 .right { display: flex; align-items: center; gap: .5rem; }
 .right .btn { min-height: 44px; }
 .icon { width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: none; border-radius: 50%; color: inherit; cursor: pointer; transition: background-color .15s, transform .15s; }
@@ -57,6 +65,12 @@ h2 { font: 700 clamp(1.8rem, 3.6vw, 2.6rem)/1.05 var(--font-display); letter-spa
 /* Changement de thème : le nouveau se révèle en cercle depuis le bouton. */
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 ::view-transition-old(root) { z-index: 1; } ::view-transition-new(root) { z-index: 2; }
+/* La souris reste visible au-dessus du changement de thème (elle a son propre calque). */
+.theme-cursor { position: fixed; left: 0; top: 0; z-index: 99999; pointer-events: none; margin: -4px 0 0 -4px; view-transition-name: theme-cursor; filter: drop-shadow(0 3px 6px rgb(0 0 0 / .4)); }
+.theme-cursor svg { display: block; }
+.theme-cursor .drop { position: absolute; left: 11px; top: 18px; width: 26px; height: 26px; border-radius: 50%; border: 2px solid rgb(128 128 128 / .55); box-shadow: 0 4px 10px rgb(0 0 0 / .3); }
+::view-transition-group(theme-cursor), ::view-transition-old(theme-cursor), ::view-transition-new(theme-cursor) { animation: none; mix-blend-mode: normal; }
+::view-transition-old(theme-cursor) { display: none; }
 html.theming, html.theming *, html.theming *::before, html.theming *::after { transition: background-color .5s ease, color .5s ease, border-color .5s ease, fill .5s ease !important; }
 
 /* Hero */
@@ -121,3 +135,9 @@ footer { margin-top: 6rem; border-top: 1px solid var(--color-outline-variant); }
 .js .reveal:not(.in) { opacity: 0; transform: translateY(28px); }
 .reveal { transition: opacity .9s cubic-bezier(.2,.7,.2,1), transform .9s cubic-bezier(.2,.7,.2,1); }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } .js .reveal:not(.in) { opacity: 1; transform: none; } }
+
+/* Lenis pilote le défilement : le lissage natif et celui de la bibliothèque ne doivent pas se cumuler. */
+html.lenis, html.lenis body { height: auto; }
+.lenis:not(.lenis-autoToggle).lenis-stopped { overflow: clip; }
+html.lenis.lenis-smooth { scroll-behavior: auto !important; }
+html.lenis.lenis-smooth [data-lenis-prevent] { overscroll-behavior: contain; }

@@ -5,6 +5,7 @@
   import Showcase from './Showcase.svelte';
   import Flow from './Flow.svelte';
   import Download from './Download.svelte';
+  import Lenis from 'lenis';
 
   const repo = 'https://github.com/Klaynight-dev/auto_clicker';
   // Détection par user-agent : sert seulement à mettre une carte en avant.
@@ -21,27 +22,67 @@
 
   let theme = $state(document.documentElement.dataset.theme as 'dark' | 'light');
   let scrolled = $state(false);
-  function toggleTheme(e: MouseEvent) {
+  let switching = false;
+  // Une souris entre par la droite avec le nouveau thème en main (une goutte de sa couleur), la dépose au milieu
+  // de l'écran : la goutte devient le cercle qui recouvre la page.
+  async function toggleTheme(e: MouseEvent) {
+    if (switching) return;
     const next = theme === 'dark' ? 'light' : 'dark';
     const apply = () => { theme = next; document.documentElement.dataset.theme = next; localStorage.setItem('theme', next); };
     const root = document.documentElement;
     if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) {
       root.classList.add('theming'); apply(); setTimeout(() => root.classList.remove('theming'), 600); return;
     }
-    // Le nouveau thème s'étend en cercle depuis le bouton.
-    const r = (e.currentTarget as HTMLElement).getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
-    const end = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
-    document.startViewTransition(apply).ready.then(() => root.animate(
-      { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${end}px at ${x}px ${y}px)`] },
-      { duration: 750, easing: 'cubic-bezier(.4,0,.2,1)', pseudoElement: '::view-transition-new(root)' }));
+    switching = true;
+    const color = next === 'dark' ? '#0f0f0f' : '#fcfbf8'; // fonds de Night et de Sand dans @kotbo/ui
+    const c = document.createElement('div');
+    c.className = 'theme-cursor';
+    c.innerHTML = `<svg width="34" height="34" viewBox="0 0 24 24"><path d="M5 3l14 8-6 1.8L10 19z" fill="${theme === 'dark' ? '#fff' : '#17151d'}" stroke="${theme === 'dark' ? '#17151d' : '#fff'}" stroke-width="1.4" stroke-linejoin="round"/></svg>`
+      + `<i class="drop" style="background:${color}"></i>`;
+    document.body.append(c);
+    const drop = c.querySelector<HTMLElement>('.drop')!;
+    const at = (x: number, y: number) => `translate(${x}px, ${y}px)`;
+    // La goutte pend sous la pointe : son centre est à (24, 31) de la position de la souris.
+    const tx = innerWidth / 2 - 24, ty = innerHeight / 2 - 31;
+    const fx = innerWidth + 60, fy = innerHeight * 0.28;
+    await c.animate([{ transform: at(fx, fy), opacity: 1 }, { transform: at(innerWidth * .72, innerHeight * .2), offset: .45 }, { transform: at(tx + 40, ty - 24), offset: .85 }, { transform: at(tx, ty) }],
+      { duration: 950, easing: 'cubic-bezier(.3,.1,.25,1)', fill: 'forwards' }).finished;
+    // Le clic : la souris s'enfonce, la goutte tombe d'un cran et rebondit.
+    await Promise.all([
+      c.firstElementChild!.animate([{ transform: 'scale(1)' }, { transform: 'scale(.72)' }, { transform: 'scale(1)' }], { duration: 220, easing: 'ease-out' }).finished,
+      drop.animate([{ transform: 'translateY(0) scale(1)' }, { transform: 'translateY(6px) scale(1.18, .9)' }, { transform: 'translateY(0) scale(1)' }], { duration: 260, easing: 'ease-out' }).finished,
+    ]);
+    const ox = tx + 24, oy = ty + 31, end = Math.hypot(Math.max(ox, innerWidth - ox), Math.max(oy, innerHeight - oy));
+    drop.style.opacity = '0'; // la goutte devient le cercle de la transition, qui part exactement de sa taille
+    const vt = document.startViewTransition(apply);
+    vt.ready.then(() => root.animate(
+      { clipPath: [`circle(13px at ${ox}px ${oy}px)`, `circle(${end}px at ${ox}px ${oy}px)`] },
+      { duration: 1000, easing: 'cubic-bezier(.5,0,.15,1)', pseudoElement: '::view-transition-new(root)' }));
+    await vt.finished;
+    await c.animate([{ opacity: 1 }, { opacity: 0, transform: at(tx + 120, ty - 40) }], { duration: 400, easing: 'ease-in', fill: 'forwards' }).finished;
+    c.remove(); switching = false;
   }
 
   onMount(() => {
     const sc = () => (scrolled = scrollY > 12);
     addEventListener('scroll', sc, { passive: true }); sc();
-    const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && e.target.classList.add('in')), { threshold: 0.12 });
-    document.querySelectorAll('.reveal').forEach((n) => io.observe(n));
-    return () => { removeEventListener('scroll', sc); io.disconnect(); };
+
+    // Défilement amorti, sauf si l'utilisateur préfère moins de mouvement. Les ancres passent par Lenis.
+    let lenis: Lenis | undefined, raf = 0;
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      lenis = new Lenis({ lerp: 0.1, anchors: { offset: -80 } });
+      (window as any).__lenis = lenis;
+      const tick = (t: number) => { lenis!.raf(t); raf = requestAnimationFrame(tick); };
+      raf = requestAnimationFrame(tick);
+    }
+
+    // Apparition au défilement : l'observateur, doublé d'un contrôle direct, pour ne jamais laisser une section invisible.
+    const reveals = [...document.querySelectorAll<HTMLElement>('.reveal')];
+    const show = () => reveals.forEach((n) => { if (!n.classList.contains('in')) { const r = n.getBoundingClientRect(); if (r.top < innerHeight * 0.92 && r.bottom > 0) n.classList.add('in'); } });
+    const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && e.target.classList.add('in')), { threshold: 0.08 });
+    reveals.forEach((n) => io.observe(n));
+    addEventListener('scroll', show, { passive: true }); addEventListener('resize', show); show(); setTimeout(show, 600);
+    return () => { removeEventListener('scroll', sc); removeEventListener('scroll', show); removeEventListener('resize', show); io.disconnect(); cancelAnimationFrame(raf); lenis?.destroy(); delete (window as any).__lenis; };
   });
 </script>
 
