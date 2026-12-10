@@ -60,7 +60,7 @@ h2 { font: 700 clamp(1.8rem, 3.6vw, 2.6rem)/1.05 var(--font-display); letter-spa
 .icon .moon .rays { transform: rotate(90deg) scale(.4); opacity: 0; }
 .icon .moon .disc { transform: scale(1.75); }
 .icon .moon .bite { transform: scale(1.35); }
-@media (max-width: 1100px) { .links { display: none; } }
+@media (max-width: 1280px) { .links { display: none; } } /* brand + 6 liens + thème + bouton demandent ~1220px */
 
 /* Changement de thème : le nouveau se révèle en cercle depuis le bouton. */
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
