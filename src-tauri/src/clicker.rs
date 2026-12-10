@@ -9,6 +9,10 @@ use std::time::{Duration, Instant};
 #[serde(rename_all = "lowercase")]
 pub enum Btn { Left, Middle, Right }
 
+/// One macro step: click `button` at (x, y), then wait `delay` ms before the next step.
+#[derive(Clone, Deserialize)]
+pub struct Step { pub x: i32, pub y: i32, pub button: Btn, pub delay: u64 }
+
 #[derive(Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Config {
@@ -21,6 +25,12 @@ pub struct Config {
     pub interval_jitter: u32, // % of base interval
     pub pos_jitter: u32,      // px, fixed position only
     pub pauses: bool,
+    #[serde(default)]
+    pub steps: Vec<Step>, // non-empty = macro mode (the click settings above are ignored except jitter/double)
+}
+
+fn button(b: Btn) -> Button {
+    match b { Btn::Left => Button::Left, Btn::Middle => Button::Middle, Btn::Right => Button::Right }
 }
 
 pub fn cursor() -> Option<(i32, i32)> {
@@ -58,42 +68,47 @@ pub fn spawn(c: Config, run: Arc<AtomicBool>, on_done: impl FnOnce() + Send + 's
             return;
         };
         let mut rng = rand::rng();
-        let button = match c.button {
-            Btn::Left => Button::Left,
-            Btn::Middle => Button::Middle,
-            Btn::Right => Button::Right,
-        };
         let base = ((c.hours * 60 + c.mins) * 60 + c.secs) * 1000 + c.millis;
-        let base = base.max(1) as f64;
+        // (position, button, delay after the click in ms); the plain clicker is a one-step macro.
+        let targets: Vec<(Option<(i32, i32)>, Button, f64)> = if c.steps.is_empty() {
+            vec![(c.fixed.then_some((c.x, c.y)), button(c.button), base.max(1) as f64)]
+        } else {
+            c.steps.iter().map(|s| (Some((s.x, s.y)), button(s.button), s.delay.max(1) as f64)).collect()
+        };
         let mut left = c.repeat;
 
-        // Hold/gap times are capped by the interval so fast rates stay reachable.
-        let hold_max = (base / 3.0).min(80.0);
-        while run.load(Ordering::SeqCst) {
-            let start = Instant::now();
-            if c.fixed {
-                let j = c.pos_jitter as f64;
-                let (dx, dy) = (bell(&mut rng, 2.0 * j) as i32, bell(&mut rng, 2.0 * j) as i32);
-                let _ = enigo.move_mouse(c.x + dx, c.y + dy, Coordinate::Abs);
-            }
-            for i in 0..if c.double { 2 } else { 1 } {
-                if i == 1 {
-                    wait(rng.random_range(0.5..1.5) * hold_max, &run);
+        'cycles: while run.load(Ordering::SeqCst) {
+            for (i, &(pos, btn, base)) in targets.iter().enumerate() {
+                if !run.load(Ordering::SeqCst) { break 'cycles; }
+                let start = Instant::now();
+                // Hold/gap times are capped by the interval so fast rates stay reachable.
+                let hold_max = (base / 3.0).min(80.0);
+                if let Some((x, y)) = pos {
+                    let j = c.pos_jitter as f64;
+                    let (dx, dy) = (bell(&mut rng, 2.0 * j) as i32, bell(&mut rng, 2.0 * j) as i32);
+                    let _ = enigo.move_mouse(x + dx, y + dy, Coordinate::Abs);
                 }
-                let _ = enigo.button(button, Direction::Press);
-                wait(rng.random_range(0.25..1.0) * hold_max, &run); // humans hold the button down briefly
-                let _ = enigo.button(button, Direction::Release);
+                for k in 0..if c.double { 2 } else { 1 } {
+                    if k == 1 {
+                        wait(rng.random_range(0.5..1.5) * hold_max, &run);
+                    }
+                    let _ = enigo.button(btn, Direction::Press);
+                    wait(rng.random_range(0.25..1.0) * hold_max, &run); // humans hold the button down briefly
+                    let _ = enigo.button(btn, Direction::Release);
+                }
+                if i == targets.len() - 1 {
+                    if let Some(n) = &mut left {
+                        *n -= 1;
+                        if *n == 0 { break 'cycles; }
+                    }
+                }
+                let mut d = base * (1.0 + bell(&mut rng, 2.0 * c.interval_jitter as f64 / 100.0));
+                if c.pauses && rng.random_bool(0.03) {
+                    d += rng.random_range(300.0..1500.0);
+                }
+                // Measured from the cycle start so hold time doesn't add to the interval.
+                wait_until(start + Duration::from_secs_f64(d.max(1.0) / 1000.0), &run);
             }
-            if let Some(n) = &mut left {
-                *n -= 1;
-                if *n == 0 { break; }
-            }
-            let mut d = base * (1.0 + bell(&mut rng, 2.0 * c.interval_jitter as f64 / 100.0));
-            if c.pauses && rng.random_bool(0.03) {
-                d += rng.random_range(300.0..1500.0);
-            }
-            // Measured from the cycle start so hold time doesn't add to the interval.
-            wait_until(start + Duration::from_secs_f64(d.max(1.0) / 1000.0), &run);
         }
         run.store(false, Ordering::SeqCst);
         on_done();
