@@ -13,7 +13,30 @@
   let busy = $state<string | null>(null);
 
   // La flèche tombe puis revient : un retour bref au clic, sans rien de plus.
-  function got(id: string) { busy = null; requestAnimationFrame(() => { busy = id; setTimeout(() => busy === id && (busy = null), 900); }); }
+  function anim(id: string) { busy = null; requestAnimationFrame(() => { busy = id; setTimeout(() => busy === id && (busy = null), 900); }); }
+
+  type Asset = { name: string; size: number; download_count: number; browser_download_url: string };
+  type Rel = { tag_name: string; published_at: string; assets: Asset[] };
+  // Extensions cherchées dans chaque release, par ordre de préférence.
+  const exts: Record<string, RegExp[]> = { windows: [/\.msi$/i, /-setup\.exe$/i, /\.exe$/i], macos: [/\.dmg$/i], linux: [/\.AppImage$/i, /\.deb$/i] };
+  const pick = (r: Rel, id: string) => exts[id].map((re) => r.assets.find((x) => re.test(x.name))).find(Boolean);
+
+  let rels = $state<Rel[]>([]);
+  let showAll = $state(false);
+  // Une seule requête pour la version affichée, la liste et le téléchargement.
+  const loading = fetch(repo.replace('github.com', 'api.github.com/repos') + '/releases?per_page=30')
+    .then((r) => r.json()).then((j: Rel[]) => (rels = Array.isArray(j) ? j : [])).catch(() => rels);
+  const list = (id: string) => rels.filter((r) => pick(r, id));
+  const mo = (n: number) => (n / 1048576).toFixed(1).replace('.', ',') + ' Mo';
+  const day = (d: string) => new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
+
+  // Télécharge le fichier de la dernière release ; sans réseau ou sans fichier, le lien normal (page des releases) prend le relais.
+  async function got(e: MouseEvent, id: string) {
+    anim(id);
+    e.preventDefault();
+    const a = pick((await loading).find((r) => pick(r, id)) ?? { tag_name: '', published_at: '', assets: [] }, id);
+    location.href = a ? a.browser_download_url : `${repo}/releases/latest`;
+  }
   function nav(e: KeyboardEvent) {
     const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
     if (!d) return;
@@ -50,17 +73,35 @@
 
     <div class="panels">
       {#each dists as d}
+        {@const all = list(d.id)}
         <div id="dl-{d.id}" role="tabpanel" aria-labelledby="os-{d.id}" class="panel p-{d.id}" class:on={sel === d.id} inert={sel !== d.id}>
           <div class="art" aria-hidden="true"><span class="logo">{@render logo(d.id, 76)}</span></div>
           <div class="txt">
             {#if d.id === detected}<span class="chip"><Papicon icon="verified" size={15} />Détecté sur ton ordinateur</span>{/if}
             <h3>Auto Clicker pour {d.name}</h3>
-            <p>{d.files}.</p>
-            <a class="get" class:busy={busy === d.id} href="{repo}/releases/latest" target="_blank" rel="noopener" onclick={() => got(d.id)}>
+            <p>{d.files}{#if all[0]} · <b>{all[0].tag_name}</b> · {mo(pick(all[0], d.id)!.size)}{/if}.</p>
+            <a class="get" class:busy={busy === d.id} href="{repo}/releases/latest" onclick={(e) => got(e, d.id)}>
               <span class="ico"><Papicon icon="download" size={20} /></span>
               <span class="lab">Télécharger pour {d.name}</span>
               <span class="mini">{@render logo(d.id, 18)}</span>
             </a>
+            {#if all.length > 1}
+              <div class="old" class:open={showAll}>
+                <button aria-expanded={showAll} aria-controls="old-{d.id}" onclick={() => (showAll = !showAll)}>
+                  Voir les versions précédentes<span class="plus" aria-hidden="true"><i></i><i></i></span>
+                </button>
+                <div class="body" id="old-{d.id}" inert={!showAll}><div class="inner">
+                  {#each all as r, n}
+                    {@const f = pick(r, d.id)!}
+                    <a href={f.browser_download_url}>
+                      <b>{r.tag_name}</b>{#if n === 0}<em>Dernière</em>{/if}
+                      <span>{day(r.published_at)}</span><span>{mo(f.size)}</span><span>{f.download_count} téléch.</span>
+                      <Papicon icon="download" size={16} />
+                    </a>
+                  {/each}
+                </div></div>
+              </div>
+            {/if}
           </div>
         </div>
       {/each}
@@ -108,6 +149,23 @@
   @keyframes drop { 40% { transform: translateY(16px); opacity: 0; } 41% { transform: translateY(-16px); opacity: 0; } 100% { transform: none; opacity: 1; } }
   .mini { display: grid; padding-left: .75rem; border-left: 1px solid color-mix(in srgb, currentColor 35%, transparent); opacity: .9; }
 
+  .txt p b { color: var(--os); }
+  .p-macos .txt p b { color: var(--color-on-surface); }
+  /* Versions précédentes : même accordéon que la FAQ. */
+  .old { margin-top: 1.2rem; border-radius: 22px; background: var(--color-surface-container); }
+  .old > button { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .85rem 1.2rem; border: 0; background: none; color: inherit; font: 600 .92rem var(--font-body); cursor: pointer; border-radius: 22px; }
+  .plus { position: relative; width: 16px; height: 16px; flex: none; transition: transform .45s cubic-bezier(.3,1.4,.5,1); }
+  .plus i { position: absolute; left: 0; right: 0; top: 7px; height: 2px; border-radius: 2px; background: currentColor; } .plus i + i { transform: rotate(90deg); transition: transform .3s; }
+  .old.open .plus { transform: rotate(180deg); } .old.open .plus i + i { transform: rotate(0); }
+  .body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .5s cubic-bezier(.2,.8,.2,1); }
+  .old.open .body { grid-template-rows: 1fr; }
+  .inner { overflow: hidden; max-height: 260px; overflow-y: auto; padding: 0 .5rem; }
+  .old.open .inner { padding-bottom: .5rem; }
+  .inner a { display: grid; grid-template-columns: auto auto 1fr auto auto 16px; align-items: center; gap: .9rem; padding: .6rem .7rem; border-radius: 14px; color: inherit; text-decoration: none; font-size: .86rem; color: var(--color-on-surface-variant); transition: background-color .2s, transform .3s cubic-bezier(.3,1.4,.5,1); }
+  .inner a b { color: var(--color-on-surface); } .inner a em { font: 700 .7rem var(--font-body); font-style: normal; padding: .15rem .5rem; border-radius: 99px; background: color-mix(in srgb, var(--os) 16%, transparent); }
+  .inner a span:nth-of-type(1) { justify-self: end; }
+  .inner a:hover { background: var(--color-surface-container-high, var(--color-surface-container)); transform: translateX(4px); }
+  @media (max-width: 700px) { .inner a { grid-template-columns: auto 1fr auto 16px; } .inner a em, .inner a span:nth-of-type(3) { display: none; } }
   @media (max-width: 700px) { .panel { grid-template-columns: 1fr; gap: 1rem; text-align: center; padding: 1.6rem 1rem 1rem; } .art { width: 150px; height: 150px; } .logo { width: 100px; height: 100px; } .logo :global(svg) { width: 56px; height: 56px; } .get { margin: 0 auto; } .tabs button span { font-size: .85rem; } }
   @media (prefers-reduced-motion: reduce) { .panel.on .logo, .panel.on .chip { animation: none; } }
 </style>
