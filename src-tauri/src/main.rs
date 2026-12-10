@@ -7,7 +7,6 @@ mod picker;
 use clicker::Config;
 use global_hotkey::{GlobalHotKeyEvent, GlobalHotKeyManager, HotKeyState, hotkey::HotKey};
 use std::sync::{Arc, Mutex, atomic::{AtomicBool, Ordering}};
-use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::window::Color;
 use tauri::WindowEvent;
@@ -15,6 +14,43 @@ use tauri::{AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, State, T
 
 #[derive(Default)]
 struct Running(Arc<AtomicBool>);
+
+/// Préférence « réduire dans la zone de notification » (la page l'envoie au démarrage et à chaque changement).
+struct InTray(AtomicBool);
+
+fn show_main(a: &AppHandle) {
+    if let Some(w) = a.get_webview_window("main") { let _ = w.show(); let _ = w.unminimize(); let _ = w.set_focus(); }
+}
+
+#[tauri::command]
+fn set_tray(on: bool, app: AppHandle, s: State<InTray>) {
+    s.0.store(on, Ordering::SeqCst);
+    if let Some(t) = app.tray_by_id("main") { let _ = t.set_visible(on); }
+}
+
+/// Clic dans le menu de l'icône (fenêtre « tray ») : "open", "quit" ou "close" (juste le refermer).
+#[tauri::command]
+fn tray_action(action: String, app: AppHandle) {
+    if let Some(w) = app.get_webview_window("tray") { let _ = w.hide(); }
+    match action.as_str() { "open" => show_main(&app), "quit" => app.exit(0), _ => {} }
+}
+
+/// Ouvre le menu à côté du curseur (en haut à gauche de lui si la barre est en bas), sans sortir de l'écran.
+fn open_tray_menu(app: &AppHandle, cursor: PhysicalPosition<f64>) {
+    let Some(w) = app.get_webview_window("tray") else { return };
+    let Ok(size) = w.outer_size() else { return };
+    let (mw, mh) = (size.width as f64, size.height as f64);
+    let (mut x, mut y) = (cursor.x - mw, cursor.y - mh);
+    if let Ok(Some(m)) = app.monitor_from_point(cursor.x, cursor.y) {
+        let a = m.work_area();
+        let (l, t) = (a.position.x as f64, a.position.y as f64);
+        x = x.clamp(l, l + a.size.width as f64 - mw);
+        y = if y < t { cursor.y } else { y }.clamp(t, t + a.size.height as f64 - mh);
+    }
+    let _ = w.set_position(PhysicalPosition::new(x, y));
+    let _ = w.show();
+    let _ = w.set_focus();
+}
 
 /// The manager is only ever touched from the main thread (sync commands run there), so Send is safe.
 struct Mgr(GlobalHotKeyManager);
@@ -65,7 +101,7 @@ fn stop(running: State<Running>) {
 /// The window starts hidden; the page calls this as soon as it starts (inline script in index.html).
 #[tauri::command]
 fn ready(win: WebviewWindow) {
-    let _ = win.show();
+    if win.label() == "main" { let _ = win.show(); }
 }
 
 #[tauri::command]
@@ -122,7 +158,8 @@ fn main() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
         .manage(Running::default())
-        .invoke_handler(tauri::generate_handler![start, stop, cursor, ready, set_hotkeys, pin, pick_click, cancel_pick, pick_app, list_apps])
+        .manage(InTray(AtomicBool::new(true)))
+        .invoke_handler(tauri::generate_handler![start, stop, cursor, ready, set_hotkeys, pin, pick_click, cancel_pick, pick_app, list_apps, set_tray, tray_action])
         .setup(|app| {
             // Native background matching the page, so the window never flashes white while the webview loads.
             if let Some(w) = app.get_webview_window("main") {
@@ -145,29 +182,33 @@ fn main() {
                     }
                 }
             });
-            // Tray icon: the app lives on in the background; left click or "Ouvrir" shows the window, "Quitter" exits.
-            let show = |a: &AppHandle| if let Some(w) = a.get_webview_window("main") { let _ = w.show(); let _ = w.unminimize(); let _ = w.set_focus(); };
-            let menu = Menu::with_items(app, &[
-                &MenuItem::with_id(app, "open", "Ouvrir", true, None::<&str>)?,
-                &MenuItem::with_id(app, "quit", "Quitter", true, None::<&str>)?,
-            ])?;
-            TrayIconBuilder::new()
+            // Tray icon: left click shows the window, right click opens our own menu (window "tray").
+            TrayIconBuilder::with_id("main")
                 .icon(app.default_window_icon().unwrap().clone())
                 .tooltip("Auto Clicker")
-                .menu(&menu)
-                .show_menu_on_left_click(false)
-                .on_menu_event(move |a, e| match e.id.as_ref() { "open" => show(a), _ => a.exit(0) })
-                .on_tray_icon_event(move |t, e| {
-                    if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } = e { show(t.app_handle()) }
+                .on_tray_icon_event(|t, e| {
+                    if let TrayIconEvent::Click { button, button_state: MouseButtonState::Up, position, .. } = e {
+                        match button {
+                            MouseButton::Left => show_main(t.app_handle()),
+                            MouseButton::Right => open_tray_menu(t.app_handle(), position),
+                            _ => {}
+                        }
+                    }
                 })
                 .build(app)?;
             Ok(())
         })
-        .on_window_event(|w, e| {
-            if let WindowEvent::CloseRequested { api, .. } = e {
-                api.prevent_close(); // closing = hide to tray
-                let _ = w.hide();
+        .on_window_event(|w, e| match (w.label(), e) {
+            ("main", WindowEvent::CloseRequested { api, .. }) => {
+                if w.app_handle().state::<InTray>().0.load(Ordering::SeqCst) {
+                    api.prevent_close(); // closing = hide to tray
+                    let _ = w.hide();
+                } else {
+                    w.app_handle().exit(0); // the hidden "tray" window would otherwise keep the app alive
+                }
             }
+            ("tray", WindowEvent::Focused(false)) => { let _ = w.hide(); }
+            _ => {}
         })
         .run(tauri::generate_context!())
         .expect("tauri error");

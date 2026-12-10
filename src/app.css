@@ -316,3 +316,7 @@ input { user-select: text; }
 .pillbtn { flex: none; font: inherit; font-size: 0.76rem; font-weight: 600; padding: 0.25rem 0.7rem; border-radius: 999px; cursor: pointer; color: var(--on-surface); background: none; border: 1px solid var(--field-border-color); }
 .pillbtn:hover:not(:disabled) { background: var(--surface-container-high); }
 .pillbtn:disabled { opacity: 0.5; cursor: default; }
+
+.prow { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.3rem 0.4rem; }
+.prow .name { font-weight: 600; font-size: 0.85rem; }
+.prow .hint { padding: 0; }

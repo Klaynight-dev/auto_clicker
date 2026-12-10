@@ -10,7 +10,8 @@
     "frontendDist": "../dist"
   },
   "app": {
-    "windows": [{ "title": "Auto Clicker", "width": 900, "height": 600, "decorations": false, "resizable": false, "maximizable": false, "center": true, "visible": false }],
+    "windows": [{ "title": "Auto Clicker", "width": 900, "height": 600, "decorations": false, "resizable": false, "maximizable": false, "center": true, "visible": false },
+      { "label": "tray", "url": "index.html#tray", "title": "Menu", "width": 176, "height": 108, "decorations": false, "transparent": true, "shadow": false, "resizable": false, "alwaysOnTop": true, "skipTaskbar": true, "visible": false, "focus": false }],
     "security": { "csp": null }
   },
   "bundle": { "active": true, "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"], "targets": ["nsis"], "createUpdaterArtifacts": true,

@@ -59,7 +59,11 @@
   let active = $state<string | null>(saved.active ?? null);
   let pmenu = $state(false);
   let pname = $state('');
-  $effect(() => localStorage.setItem('ac', JSON.stringify({ macros, sel, hk, corner, profiles, active })));
+  // Préférences : fermer la fenêtre la garde-t-elle dans la zone de notification (icône + menu), ou quitte-t-elle l'appli ?
+  let tray = $state<boolean>(saved.tray ?? true);
+  let prefs = $state(false);
+  $effect(() => { invoke('set_tray', { on: tray }); });
+  $effect(() => localStorage.setItem('ac', JSON.stringify({ macros, sel, hk, corner, profiles, active, tray })));
   const snap = (name: string): Profile => ({ name, cfg: $state.snapshot(cfg), macros: $state.snapshot(macros) as Macro[] });
   function saveProfile(name = pname.trim()) {
     if (!name) return;
@@ -379,6 +383,7 @@
   const t = e.target as Element;
   if (menu && !t.closest('.hkwrap')) menu = false;
   if (pmenu && !t.closest('.pfwrap')) pmenu = false;
+  if (prefs && !t.closest('.prwrap')) prefs = false;
   if (amenu && !t.closest('.addwrap')) amenu = false;
 }} />
 
@@ -460,6 +465,17 @@
             <input placeholder="Nouveau profil" aria-label="Nom du profil" maxlength="30" bind:value={pname} />
             <Button variant="secondary" type="submit" disabled={!pname.trim()}>Enregistrer</Button>
           </form>
+        </div>
+      {/if}
+    </div>
+    <div class="pfwrap prwrap">
+      <button class="upd" aria-expanded={prefs} onclick={() => (prefs = !prefs)}>Préférences</button>
+      {#if prefs}
+        <div class="pfmenu" transition:fly={{ y: -6, duration: 150, easing: cubicOut }}>
+          <div class="inline prow">
+            <div><div class="name">Zone de notification</div><div class="hint">Fermer la fenêtre la garde en arrière-plan, avec une icône près de l'horloge. Désactivé : fermer quitte l'application.</div></div>
+            <ToggleSwitch checked={tray} onToggle={(v) => (tray = v)} ariaLabel="Garder l'application dans la zone de notification" />
+          </div>
         </div>
       {/if}
     </div>
