@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod apps;
 mod clicker;
 mod picker;
 
@@ -80,6 +81,19 @@ fn pick_click(app: AppHandle, win: WebviewWindow) -> Result<(), String> {
     Ok(())
 }
 
+/// Native "open file" dialog (programs, shortcuts, any file); None if cancelled.
+#[tauri::command]
+async fn pick_app(win: WebviewWindow) -> Option<String> {
+    let f = rfd::AsyncFileDialog::new().set_parent(&win).set_title("Choisir un programme ou un fichier").pick_file().await?;
+    Some(f.path().to_string_lossy().into_owned())
+}
+
+/// Installed programs found in the Start Menu: [(name, path)].
+#[tauri::command]
+async fn list_apps() -> Vec<(String, String)> {
+    apps::installed()
+}
+
 #[tauri::command]
 fn cancel_pick() {
     picker::cancel();
@@ -108,7 +122,7 @@ fn main() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
         .manage(Running::default())
-        .invoke_handler(tauri::generate_handler![start, stop, cursor, ready, set_hotkeys, pin, pick_click, cancel_pick])
+        .invoke_handler(tauri::generate_handler![start, stop, cursor, ready, set_hotkeys, pin, pick_click, cancel_pick, pick_app, list_apps])
         .setup(|app| {
             // Native background matching the page, so the window never flashes white while the webview loads.
             if let Some(w) = app.get_webview_window("main") {

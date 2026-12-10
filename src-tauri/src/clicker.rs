@@ -83,7 +83,20 @@ fn key_of(code: &str) -> Option<Key> {
     })
 }
 
-/// Presses the modifiers, taps the key, releases in reverse. An unknown key name does nothing.
+/// The key of a combo: a keyboard key or a mouse button ("Mouse0" left, 1 middle, 2 right, 3 back, 4 forward: JS `button` numbers).
+enum Main { Key(Key), Mouse(Button) }
+
+fn main_of(code: &str) -> Option<Main> {
+    if let Some(n) = code.strip_prefix("Mouse") {
+        return Some(Main::Mouse(match n {
+            "0" => Button::Left, "1" => Button::Middle, "2" => Button::Right, "3" => Button::Back, "4" => Button::Forward,
+            _ => return None,
+        }));
+    }
+    key_of(code).map(Main::Key)
+}
+
+/// Presses the modifiers, taps the key or clicks the button (at the current cursor), releases in reverse. An unknown name does nothing.
 fn press_combo(enigo: &mut Enigo, combo: &str) {
     let mut mods = Vec::new();
     let mut main = None;
@@ -92,12 +105,15 @@ fn press_combo(enigo: &mut Enigo, combo: &str) {
             "ctrl" => mods.push(Key::Control),
             "alt" => mods.push(Key::Alt),
             "shift" => mods.push(Key::Shift),
-            code => main = key_of(code),
+            code => main = main_of(code),
         }
     }
     let Some(main) = main else { return };
     for m in &mods { let _ = enigo.key(*m, Direction::Press); }
-    let _ = enigo.key(main, Direction::Click);
+    match main {
+        Main::Key(k) => { let _ = enigo.key(k, Direction::Click); }
+        Main::Mouse(b) => { let _ = enigo.button(b, Direction::Click); }
+    }
     for m in mods.iter().rev() { let _ = enigo.key(*m, Direction::Release); }
 }
 
@@ -213,6 +229,13 @@ mod tests {
         assert!(matches!(key_of("Digit4"), Some(Key::Unicode('4'))));
         assert!(matches!(key_of("F7"), Some(Key::F7)));
         assert!(key_of("KeyAB").is_none() && key_of("Nope").is_none());
+    }
+
+    #[test]
+    fn mouse_buttons_are_valid_keys() {
+        assert!(matches!(main_of("Mouse0"), Some(Main::Mouse(Button::Left))));
+        assert!(matches!(main_of("Mouse4"), Some(Main::Mouse(Button::Forward))));
+        assert!(main_of("Mouse9").is_none() && matches!(main_of("F7"), Some(Main::Key(Key::F7))));
     }
 
     #[test]
