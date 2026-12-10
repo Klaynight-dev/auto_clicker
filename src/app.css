@@ -175,3 +175,10 @@ input { user-select: text; }
 @keyframes halo { from { opacity: 0.45; transform: scale(1); } to { opacity: 0; transform: scale(1.18, 1.5); } }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* Segmented : la pastille glisse au lieu de sauter d'une option à l'autre */
+.seg { position: relative; }
+.seg-thumb { position: absolute; top: 0.1875rem; bottom: 0.1875rem; left: 0.1875rem; width: calc((100% - 0.375rem - (var(--n) - 1) * 0.125rem) / var(--n)); border-radius: 9999px; background: var(--surface-container-lowest); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18); transform: translateX(calc(var(--i) * (100% + 0.125rem))); transition: transform 0.28s cubic-bezier(0.32, 0.72, 0, 1); pointer-events: none; }
+:root.dark .seg-thumb { background: var(--surface-container-highest); }
+.seg .segmented__option { position: relative; z-index: 1; }
+.seg .segmented__option[aria-checked='true'] { background: none; box-shadow: none; }

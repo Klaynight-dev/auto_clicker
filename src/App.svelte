@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { SectionCard, Segmented, ToggleSwitch, FormInput, Button } from '@kotbo/ui';
+  import Segmented from './Segmented.svelte';
+  import { SectionCard, ToggleSwitch, FormInput, Button } from '@kotbo/ui';
   import { invoke } from '@tauri-apps/api/core';
   import { listen } from '@tauri-apps/api/event';
   import { getCurrentWindow } from '@tauri-apps/api/window';
