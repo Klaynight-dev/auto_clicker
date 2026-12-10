@@ -101,7 +101,8 @@ fn stop(running: State<Running>) {
 /// The window starts hidden; the page calls this as soon as it starts (inline script in index.html).
 #[tauri::command]
 fn ready(win: WebviewWindow) {
-    if win.label() == "main" { let _ = win.show(); }
+    // Focus too: after an update the new instance must come to the foreground, not just appear behind other windows.
+    if win.label() == "main" { show_main(win.app_handle()); }
 }
 
 #[tauri::command]
