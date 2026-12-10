@@ -120,6 +120,8 @@
     invoke('set_hotkeys', { keys: keyList }).then(() => (hkErr = ''), (e) => (hkErr = String(e)));
   });
   function onkey(e: KeyboardEvent) {
+    // Alt+F4 quitte pour de bon, même si « garder en arrière-plan » est activé (comme Discord) ; le bouton × reste un simple masquage.
+    if (!capturing && e.altKey && e.code === 'F4') { invoke('tray_action', { action: 'quit' }); return; }
     if (!capturing) return;
     e.preventDefault();
     if (['Control', 'Shift', 'Alt', 'Meta'].includes(e.key)) return;
