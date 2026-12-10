@@ -63,6 +63,12 @@ input { user-select: text; }
 .top img { width: 28px; height: 28px; border-radius: 9px; }
 .top h1 { font-size: 0.98rem; font-weight: 600; margin: 0 0.5rem 0 0; letter-spacing: -0.01em; }
 .top .grow { flex: 1; align-self: stretch; }
+@media (max-width: 640px) {
+  .top { gap: 0.4rem; padding-left: 0.75rem; min-width: 0; }
+  .top h1 { display: none; }
+  .tabs button { padding: 0.3rem 0.65rem; }
+  .upd { padding: 0.28rem 0.4rem; font-size: 0.7rem; white-space: nowrap; }
+}
 
 /* Onglets : la pastille coulisse sous le bouton actif */
 .tabs { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); padding: 3px; border-radius: 999px; background: var(--surface-container); }
