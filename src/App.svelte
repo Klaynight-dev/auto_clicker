@@ -1,7 +1,7 @@
 <script lang="ts">
   import Segmented from './Segmented.svelte';
   import Icon from './Icon.svelte';
-  import { SectionCard, ToggleSwitch, FormInput, Button, Modal } from '@kotbo/ui';
+  import { SectionCard, ToggleSwitch, FormInput, Button } from '@kotbo/ui';
   import { invoke } from '@tauri-apps/api/core';
   import { listen } from '@tauri-apps/api/event';
   import { getCurrentWindow } from '@tauri-apps/api/window';
@@ -458,9 +458,9 @@
     <h1>Auto Clicker</h1>
     <div class="tabs" role="tablist" aria-label="Sections" style="--i:{['clic', 'macro', 'test'].indexOf(tab)}">
       <i class="thumb"></i>
-      <button role="tab" aria-selected={tab === 'clic'} onclick={() => (tab = 'clic')}>Clic</button>
-      <button role="tab" aria-selected={tab === 'macro'} onclick={() => (tab = 'macro')}>Macro</button>
-      <button role="tab" aria-selected={tab === 'test'} onclick={() => (tab = 'test')}>Testeur</button>
+      <button role="tab" aria-selected={tab === 'clic'} onclick={() => { tab = 'clic'; prefs = false; }}>Clic</button>
+      <button role="tab" aria-selected={tab === 'macro'} onclick={() => { tab = 'macro'; prefs = false; }}>Macro</button>
+      <button role="tab" aria-selected={tab === 'test'} onclick={() => { tab = 'test'; prefs = false; }}>Testeur</button>
     </div>
     <div class="grow" data-tauri-drag-region></div>
     <div class="pfwrap">
@@ -503,6 +503,38 @@
     </div>
   </header>
 
+  {#if prefs}
+  <main class="page prefspage" in:fly={{ y: 10, duration: 220, easing: cubicOut }}>
+    <div class="pcol">
+      <div class="phead"><button class="pillbtn" onclick={() => (prefs = false)}>← Retour</button><h2>Préférences</h2></div>
+  <div class="inline prow">
+    <div><div class="name">Zone de notification</div><div class="hint">Fermer la fenêtre la garde en arrière-plan, avec une icône près de l'horloge. Désactivé : fermer quitte l'application.</div></div>
+    <ToggleSwitch checked={tray} onToggle={(v) => (tray = v)} ariaLabel="Garder l'application dans la zone de notification" />
+  </div>
+  <div class="inline prow">
+    <div><div class="name">Lancer au démarrage</div><div class="hint">Ouvre l'application, réduite dans la barre des tâches, à l'ouverture de session Windows.</div></div>
+    <ToggleSwitch checked={autostart} onToggle={setAutostart} ariaLabel="Lancer l'application au démarrage de Windows" />
+  </div>
+  <div class="prow">
+    <div class="name">Thème</div>
+    <Segmented label="Thème d'affichage" value={theme} onchange={(v) => (theme = v)}
+      options={[{ value: 'auto', label: 'Auto' }, { value: 'light', label: 'Clair' }, { value: 'dark', label: 'Sombre' }]} />
+  </div>
+  <div class="prow store">
+    <div>
+      <div class="name">Stockage des données</div>
+      <div class="hint">Profils, macros et préférences sont enregistrés dans ce dossier.</div>
+      <code class="path">{store.dir}</code>
+      {#if storeErr}<div class="err">{storeErr}</div>{/if}
+    </div>
+    <div class="sbtns">
+      <button class="pillbtn" onclick={chooseStore}>Changer…</button>
+      <button class="pillbtn" onclick={() => moveStore(null)} disabled={store.dir === store.def}>Par défaut</button>
+    </div>
+  </div>
+    </div>
+  </main>
+  {:else}
   {#key tab}
   <main class="page" class:rail={tab === 'macro'} in:fly={{ y: 10, duration: 220, easing: cubicOut }}>
     {#if tab === 'clic'}
@@ -785,33 +817,7 @@
       {/if}
     </div>
   </footer>
+  {/if}
 </div>
 {/if}
 
-<Modal bind:open={prefs} title="Préférences" size="sm">
-  <div class="inline prow">
-    <div><div class="name">Zone de notification</div><div class="hint">Fermer la fenêtre la garde en arrière-plan, avec une icône près de l'horloge. Désactivé : fermer quitte l'application.</div></div>
-    <ToggleSwitch checked={tray} onToggle={(v) => (tray = v)} ariaLabel="Garder l'application dans la zone de notification" />
-  </div>
-  <div class="inline prow">
-    <div><div class="name">Lancer au démarrage</div><div class="hint">Ouvre l'application, réduite dans la barre des tâches, à l'ouverture de session Windows.</div></div>
-    <ToggleSwitch checked={autostart} onToggle={setAutostart} ariaLabel="Lancer l'application au démarrage de Windows" />
-  </div>
-  <div class="prow">
-    <div class="name">Thème</div>
-    <Segmented label="Thème d'affichage" value={theme} onchange={(v) => (theme = v)}
-      options={[{ value: 'auto', label: 'Auto' }, { value: 'light', label: 'Clair' }, { value: 'dark', label: 'Sombre' }]} />
-  </div>
-  <div class="prow store">
-    <div>
-      <div class="name">Stockage des données</div>
-      <div class="hint">Profils, macros et préférences sont enregistrés dans ce dossier.</div>
-      <code class="path">{store.dir}</code>
-      {#if storeErr}<div class="err">{storeErr}</div>{/if}
-    </div>
-    <div class="sbtns">
-      <button class="pillbtn" onclick={chooseStore}>Changer…</button>
-      <button class="pillbtn" onclick={() => moveStore(null)} disabled={store.dir === store.def}>Par défaut</button>
-    </div>
-  </div>
-</Modal>

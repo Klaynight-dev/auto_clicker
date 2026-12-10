@@ -319,6 +319,7 @@ input { user-select: text; }
 .bar b { display: block; height: 100%; border-radius: 999px; background: var(--primary-color); transition: width 0.2s; }
 
 /* ── Testeur : zone, pastille, tuiles de résultats ── */
+.col:has(> .pad) > .pad { height: auto; } /* la rangée 1fr donne déjà la hauteur ; 100 % + bordure rognait le bas */
 .col:has(> .pad) { grid-auto-rows: 1fr; align-content: stretch; overflow: hidden; }
 .pad { position: relative; overflow: hidden; height: 100%; min-height: 0; border-radius: 20px; display: grid; place-content: center; justify-items: center; gap: 0.5rem; text-align: center; cursor: crosshair; touch-action: none; background: var(--surface-container-lowest); border: 1.5px dashed color-mix(in srgb, var(--primary-color) 55%, transparent); }
 .pad.live { border-style: solid; border-color: var(--primary-color); }
@@ -349,3 +350,7 @@ input { user-select: text; }
 .sbtns { display: flex; gap: 0.5rem; }
 
 :root[data-theme='light'] { color-scheme: light; }
+.page.prefspage { display: block; overflow-y: auto; scrollbar-width: thin; }
+.pcol { max-width: 36rem; margin: 0 auto; display: grid; gap: 0.9rem; padding-bottom: 0.5rem; }
+.phead { display: flex; align-items: center; gap: 0.8rem; } .phead h2 { margin: 0; font-size: 1.15rem; }
+.pcol .prow { padding: 0.7rem 0.9rem; border-radius: 16px; background: var(--surface-container-lowest); border: 1px solid var(--outline-variant); }
