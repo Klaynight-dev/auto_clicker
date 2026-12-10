@@ -6,7 +6,7 @@ use clicker::Config;
 use global_hotkey::{GlobalHotKeyEvent, GlobalHotKeyManager, HotKeyState, hotkey::HotKey};
 use std::sync::{Arc, Mutex, atomic::{AtomicBool, Ordering}};
 use tauri::window::Color;
-use tauri::{AppHandle, Emitter, Manager, State, Theme, WebviewWindow};
+use tauri::{AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, State, Theme, WebviewWindow};
 
 #[derive(Default)]
 struct Running(Arc<AtomicBool>);
@@ -68,12 +68,30 @@ fn cursor() -> Option<(i32, i32)> {
     clicker::cursor()
 }
 
+/// Pinned = tiny always-on-top window parked in a work-area corner ("tl", "tr", "bl", "br"); unpinned = back to normal.
+#[tauri::command]
+fn pin(on: bool, corner: String, win: WebviewWindow) -> Result<(), String> {
+    let e = |e: tauri::Error| e.to_string();
+    let (w, h) = if on { (260.0, 170.0) } else { (900.0, 600.0) };
+    win.set_always_on_top(on).map_err(e)?;
+    win.set_size(LogicalSize::new(w, h)).map_err(e)?;
+    let Some(m) = win.current_monitor().map_err(e)?.filter(|_| on) else {
+        return win.center().map_err(e);
+    };
+    let (s, a) = (m.scale_factor(), m.work_area());
+    let (pw, ph, gap) = ((w * s) as i32, (h * s) as i32, (12.0 * s) as i32);
+    let (aw, ah) = (a.size.width as i32, a.size.height as i32);
+    let x = a.position.x + if corner.ends_with('r') { aw - pw - gap } else { gap };
+    let y = a.position.y + if corner.starts_with('b') { ah - ph - gap } else { gap };
+    win.set_position(PhysicalPosition::new(x, y)).map_err(e)
+}
+
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
         .manage(Running::default())
-        .invoke_handler(tauri::generate_handler![start, stop, cursor, ready, set_hotkeys])
+        .invoke_handler(tauri::generate_handler![start, stop, cursor, ready, set_hotkeys, pin])
         .setup(|app| {
             // Native background matching the page, so the window never flashes white while the webview loads.
             if let Some(w) = app.get_webview_window("main") {
