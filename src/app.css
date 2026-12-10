@@ -197,7 +197,7 @@ input { user-select: text; }
 
 /* Touches déclencheurs : flèche dans le bouton, popover au-dessus */
 .hkwrap { position: relative; }
-.chev { display: grid; place-items: center; width: 1.6rem; height: 1.6rem; margin: -0.2rem -0.9rem -0.2rem 0; border-radius: 999px; cursor: pointer; transition: background 0.15s; }
+.chev { align-self: stretch; display: grid; place-items: center; width: 3.4rem; margin: -0.8rem -1.6rem -0.8rem 0.4rem; border-radius: 0 999px 999px 0; border-left: 1px solid rgba(255, 255, 255, 0.25); cursor: pointer; transition: background 0.15s; } /* tout le bout droit du bouton ouvre le menu */
 .chev:hover { background: rgba(255, 255, 255, 0.22); }
 .chev svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.2s; }
 .chev[aria-expanded='true'] svg { transform: rotate(180deg); }
