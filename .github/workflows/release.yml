@@ -6,27 +6,14 @@ permissions:
   contents: write
 jobs:
   release:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { os: windows-latest, args: '' }
-          - { os: macos-latest, args: '--target aarch64-apple-darwin' }
-          - { os: macos-latest, args: '--target x86_64-apple-darwin' }
-          - { os: ubuntu-22.04, args: '' }
-    runs-on: ${{ matrix.os }}
+    # Windows only: the picker/hotkey/launcher code uses Win32 APIs and the bundle target is NSIS.
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
       - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: ${{ startsWith(matrix.os, 'macos') && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
       - uses: swatinem/rust-cache@v2
         with: { workspaces: src-tauri, cache-on-failure: true }
-      - if: startsWith(matrix.os, 'ubuntu')
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libxdo-dev libx11-dev libxtst-dev
       - uses: actions/cache@v4
         with:
           path: ~/.bun/install/cache
@@ -50,4 +37,3 @@ jobs:
           releaseBody: Voir les assets pour télécharger l'installeur de votre système.
           releaseDraft: false
           prerelease: false
-          args: ${{ matrix.args }}
