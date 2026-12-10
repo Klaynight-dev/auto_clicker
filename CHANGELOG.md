@@ -1,0 +1,38 @@
+# Nouveautés
+
+Source unique des notes de version : elle est affichée dans l'appli après une mise à jour et reprise telle quelle dans la release GitHub.
+Une section par version, la plus récente en premier : `## x.y.z · AAAA-MM-JJ`, puis une puce par nouveauté.
+
+## 0.2.4 · 2026-12-10
+- Les préférences s'ouvrent maintenant dans une page pleine fenêtre, plus dans une petite fenêtre.
+- Après une mise à jour, une fenêtre « Nouveautés » résume ce qui a changé. Elle reste consultable depuis les préférences.
+- Testeur : la bordure du bas de la zone de test n'est plus coupée.
+- Site : le déploiement est fiabilisé.
+
+## 0.2.3 · 2026-12-10
+- Nouvelle préférence « Lancer au démarrage » : l'appli s'ouvre avec Windows, réduite dans la barre des tâches.
+- Nouveau choix de thème dans les préférences : Auto (suit Windows), Clair ou Sombre.
+- Site : la barre du haut contient désormais ses liens, le bouton de thème et « Télécharger » sans déborder.
+
+## 0.2.2 · 2026-12-10
+- Après une mise à jour, la nouvelle version repasse au premier plan au lieu de rester derrière les autres fenêtres.
+- Site : le bouton « Télécharger » ne déborde plus de la barre sur petit écran.
+
+## 0.2.1 · 2026-12-10
+- Menu personnalisé de la zone de notification, avec une préférence pour garder l'appli en arrière-plan.
+- Les touches sont envoyées en scancodes : le ², la ponctuation et les autres touches sont bien reconnus.
+- Alt+F4 quitte vraiment l'application, même en arrière-plan.
+- La colonne de droite défile quand son contenu dépasse la fenêtre.
+
+## 0.2.0 · 2026-12-10
+- Interface refaite : plusieurs macros, un testeur de clics et des profils de réglages.
+- Macros à actions typées : clic, touche ou raccourci, lancement d'une application.
+- Capture d'un point à l'écran, choix d'une application à parcourir ou à détecter, clic de souris utilisable comme touche.
+- Site : section Documentation.
+
+## 0.1.2 · 2026-12-10
+- Version épinglée : une petite fenêtre toujours visible dans un coin de l'écran.
+- Les touches déclencheurs sont affichées près du bouton Démarrer.
+
+## 0.1.1 · 2026-12-10
+- Installeur Windows en français, installé pour l'utilisateur courant.

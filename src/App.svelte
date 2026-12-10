@@ -1,7 +1,9 @@
 <script lang="ts">
   import Segmented from './Segmented.svelte';
   import Icon from './Icon.svelte';
-  import { SectionCard, ToggleSwitch, FormInput, Button } from '@kotbo/ui';
+  import { SectionCard, ToggleSwitch, FormInput, Button, Modal } from '@kotbo/ui';
+  import { getVersion } from '@tauri-apps/api/app';
+  import { versions } from './changelog';
   import { invoke } from '@tauri-apps/api/core';
   import { listen } from '@tauri-apps/api/event';
   import { getCurrentWindow } from '@tauri-apps/api/window';
@@ -67,11 +69,23 @@
   let theme = $state<'auto' | 'light' | 'dark'>(saved.theme ?? 'auto');
   $effect(() => { if (theme === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = theme; });
   // Lancement avec Windows : la source de vérité est le système, pas le fichier de préférences.
+  // Nouveautés : à la première ouverture d'une nouvelle version, on liste ce qui a changé depuis la dernière version vue.
+  let seen = $state<string | undefined>(saved.seen);
+  let news = $state<typeof versions>([]);
+  let newsOpen = $state(false);
+  const showNews = (list: typeof versions) => { news = list; newsOpen = list.length > 0; };
+  getVersion().then((cur) => {
+    if (cur === seen) return;
+    const i = versions.findIndex((x: { v: string }) => x.v === seen);
+    // Une première installation n'a rien « changé » ; un fichier de préférences sans version vient d'une ancienne version.
+    if (Object.keys(saved).length) showNews(versions.slice(0, i < 0 ? 1 : Math.min(i, 5)));
+    seen = cur;
+  }).catch(() => {});
   let autostart = $state(false);
   invoke<boolean>('autostart_get').then((v) => (autostart = v)).catch(() => {});
   const setAutostart = (v: boolean) => { autostart = v; invoke('autostart_set', { on: v }).catch(() => (autostart = !v)); };
   $effect(() => {
-    const json = JSON.stringify({ macros, sel, hk, corner, profiles, active, tray, theme });
+    const json = JSON.stringify({ macros, sel, hk, corner, profiles, active, tray, theme, seen });
     localStorage.setItem('ac', json); // copie de secours si le fichier est inaccessible
     invoke('save_store', { data: json }).catch(() => {});
   });
@@ -520,6 +534,10 @@
     <Segmented label="Thème d'affichage" value={theme} onchange={(v) => (theme = v)}
       options={[{ value: 'auto', label: 'Auto' }, { value: 'light', label: 'Clair' }, { value: 'dark', label: 'Sombre' }]} />
   </div>
+  <div class="prow">
+    <div><div class="name">Nouveautés</div><div class="hint">Ce qui a changé dans les dernières versions.</div></div>
+    <button class="pillbtn" onclick={() => showNews(versions.slice(0, 3))}>Voir</button>
+  </div>
   <div class="prow store">
     <div>
       <div class="name">Stockage des données</div>
@@ -821,3 +839,11 @@
 </div>
 {/if}
 
+<Modal bind:open={newsOpen} title="Nouveautés" size="sm">
+  {#each news as n (n.v)}
+    <section class="news">
+      <h3>Version {n.v}<small>{n.date}</small></h3>
+      <ul>{#each n.items as it}<li>{it}</li>{/each}</ul>
+    </section>
+  {/each}
+</Modal>

@@ -354,3 +354,5 @@ input { user-select: text; }
 .pcol { max-width: 36rem; margin: 0 auto; display: grid; gap: 0.9rem; padding-bottom: 0.5rem; }
 .phead { display: flex; align-items: center; gap: 0.8rem; } .phead h2 { margin: 0; font-size: 1.15rem; }
 .pcol .prow { padding: 0.7rem 0.9rem; border-radius: 16px; background: var(--surface-container-lowest); border: 1px solid var(--outline-variant); }
+.news h3 { margin: 0 0 0.4rem; font-size: 0.95rem; } .news h3 small { margin-left: 0.5rem; font-weight: 400; font-size: 0.72rem; color: var(--on-surface-variant); }
+.news ul { margin: 0 0 1rem; padding-left: 1.1rem; display: grid; gap: 0.35rem; font-size: 0.85rem; }
