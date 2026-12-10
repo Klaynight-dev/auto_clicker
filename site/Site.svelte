@@ -16,7 +16,7 @@
   const faq = [
     ['💸', 'C’est gratuit ?', 'Oui. Le code est ouvert sur GitHub, tu peux tout lire avant de lancer quoi que ce soit.'],
     ['🖥️', 'Ça marche sur quoi ?', 'Je le développe et je le teste sur Windows. Les versions macOS et Linux arrivent quand elles sont prêtes, sans date promise.'],
-    ['🎮', 'Je peux l’utiliser dans un jeu ?', 'Techniquement oui, mais beaucoup de jeux et de sites interdisent les auto-clickers. Lis leurs règles avant : c’est toi qui risques le bannissement.'],
+    ['🎮', 'Je peux l’utiliser dans un jeu ?', 'Techniquement oui, mais beaucoup de jeux et de sites interdisent les auto-clickers. Lis leurs règles avant : c’est toi qui risques le bannissement. Pour Minecraft et les jeux, préfère <a href="https://github.com/wheezaa/JAAJ-Clicker/" target="_blank" rel="noopener">JAAJ Clicker</a>, pensé pour ça.'],
     ['🔒', 'Il envoie des données quelque part ?', 'Non. Tout reste sur ton PC, il n’y a ni compte ni connexion.'],
   ];
 
@@ -135,7 +135,7 @@
           <button id="q{n}" aria-expanded={open === n} aria-controls="a{n}" onclick={() => (open = open === n ? null : n)}>
             <span class="emo" aria-hidden="true">{e}</span><span class="q">{q}</span><span class="plus" aria-hidden="true"><i></i><i></i></span>
           </button>
-          <div class="body" id="a{n}" role="region" aria-labelledby="q{n}"><div class="inner"><p>{a}</p></div></div>
+          <div class="body" id="a{n}" role="region" aria-labelledby="q{n}"><div class="inner"><p>{@html a}</p></div></div>
         </div>
       {/each}
     </div>
