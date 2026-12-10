@@ -35,8 +35,9 @@
   const newMacro = (name: string, key = '', steps: Act[] = []): Macro => ({ id: uid(), name, key, mode: 'once', n: 5, steps });
 
   const saved = JSON.parse(localStorage.getItem('ac') ?? '{}');
-  let macros = $state<Macro[]>(saved.macros ?? [newMacro('Macro 1', saved.hk?.macro ?? '', legacy(saved.steps))]);
-  let sel = $state<string>(saved.sel ?? macros[0].id);
+  const first: Macro[] = saved.macros ?? [newMacro('Macro 1', saved.hk?.macro ?? '', legacy(saved.steps))];
+  let macros = $state<Macro[]>(first);
+  let sel = $state<string>(saved.sel ?? first[0].id);
   const cur = $derived(macros.find((m) => m.id === sel) ?? macros[0]);
   let hk = $state<{ clic: string }>({ clic: saved.hk?.clic ?? 'F1' });
   let capturing = $state<string | null>(null); // 'clic' | 'm:<id>' (touche d'une macro) | 's:<n>' (action « touche » de la macro courante)
@@ -107,7 +108,9 @@
     runningMacro = m.id;
     return invoke('start', { cfg: { ...$state.snapshot(cfg), repeat: repeatOf(m), steps: $state.snapshot(m.steps) } });
   };
-  const keyName = (k: string) => (k ? k.replace(/Key|Digit/g, '').replace(/\b(ctrl|alt|shift)\b/g, (m) => m[0].toUpperCase() + m.slice(1)) : '—');
+  const MOUSE = ['Clic gauche', 'Clic milieu', 'Clic droit', 'Souris 4', 'Souris 5']; // numéros de `button` des événements souris
+  const keyName = (k: string) =>
+    k ? k.split('+').map((t) => (/^Mouse\d$/.test(t) ? MOUSE[+t[5]] : t.replace(/Key|Digit/, '').replace(/^(ctrl|alt|shift)$/, (m) => m[0].toUpperCase() + m.slice(1)))).join('+') : '—';
   const keyList = $derived<[string, string][]>([['clic', hk.clic], ...macros.filter((m) => m.key).map((m) => ['m:' + m.id, m.key] as [string, string])]);
   $effect(() => {
     invoke('set_hotkeys', { keys: keyList }).then(() => (hkErr = ''), (e) => (hkErr = String(e)));
@@ -124,6 +127,21 @@
     }
     capturing = null;
   }
+
+  // Pendant la capture d'une action « touche », un clic de souris dans la fenêtre devient la touche
+  // (les raccourcis globaux, eux, ne gèrent pas la souris). Le clic est avalé pour ne rien déclencher d'autre.
+  let swallow = false;
+  function onmouse(e: PointerEvent) {
+    if (!capturing?.startsWith('s:')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const a = cur?.steps[+capturing.slice(2)];
+    if (a?.type === 'key') a.combo = [e.ctrlKey && 'ctrl', e.altKey && 'alt', e.shiftKey && 'shift', 'Mouse' + e.button].filter(Boolean).join('+');
+    capturing = null;
+    swallow = true;
+    setTimeout(() => (swallow = false), 400);
+  }
+  const noClick = (e: Event) => { if (swallow || capturing?.startsWith('s:')) { e.preventDefault(); e.stopPropagation(); } };
 
   // Ajout d'une action. « click » avale le prochain clic (l'appli visée ne le reçoit pas), « timer » lit le curseur après 3 s.
   const ACTS = {
@@ -159,6 +177,24 @@
     if (p) cur?.steps.push({ type: 'click', x: p[0], y: p[1], button: 'left' });
     picking = null;
     setPin(false);
+  }
+  // « Lancer une application » : fenêtre de fichiers native, ou liste des programmes du menu Démarrer.
+  let apps = $state<[string, string][] | null>(null);
+  let appFor = $state<Act | null>(null); // l'action qui attend un choix
+  let appQuery = $state('');
+  const shownApps = $derived((apps ?? []).filter(([n]) => n.toLowerCase().includes(appQuery.trim().toLowerCase())));
+  async function browse(a: Act) {
+    const p = await invoke<string | null>('pick_app');
+    if (p && a.type === 'launch') a.path = p;
+  }
+  async function openApps(a: Act) {
+    appFor = a;
+    appQuery = '';
+    apps ??= await invoke<[string, string][]>('list_apps');
+  }
+  function chooseApp(path: string) {
+    if (appFor?.type === 'launch') appFor.path = path;
+    appFor = null;
   }
   function addMacro() {
     const m = newMacro(`Macro ${macros.length + 1}`);
@@ -339,7 +375,7 @@
   });
 </script>
 
-<svelte:window onkeydown={onkey} onpointerdown={(e) => {
+<svelte:window onkeydown={onkey} onpointerdowncapture={onmouse} onclickcapture={noClick} onauxclickcapture={noClick} oncontextmenucapture={noClick} onpointerdown={(e) => {
   const t = e.target as Element;
   if (menu && !t.closest('.hkwrap')) menu = false;
   if (pmenu && !t.closest('.pfwrap')) pmenu = false;
@@ -348,12 +384,13 @@
 
 {#snippet keycap(id: string, key: string)}
   <button class="keycap" class:on={capturing === id} onclick={() => (capturing = id)} disabled={running}>
-    {capturing === id ? 'Appuyez sur une touche…' : keyName(key)}
+    {capturing === id ? (id.startsWith('s:') ? 'Touche ou clic…' : 'Appuyez sur une touche…') : keyName(key)}
   </button>
 {/snippet}
 
 {#if pinned}
 <div class="mini">
+  <!-- svelte-ignore a11y_no_static_element_interactions -->
   <header data-tauri-drag-region onpointerdown={(e) => (grab = [e.clientX, e.clientY])} onpointermove={dragMove} onpointerup={() => (grab = null)}>
     <b>{picking ? 'Ajouter un point' : tab === 'macro' ? (runName ?? cur?.name) : 'Auto Clicker'}</b>
     {#if !picking}
@@ -566,6 +603,23 @@
 
       {#if cur}
       <section class="editor card d1">
+        {#if appFor}
+          <div class="appick" transition:fly={{ y: 8, duration: 150, easing: cubicOut }}>
+            <div class="ehead">
+              <b class="grow">Choisir une application</b>
+              <button class="ibtn" aria-label="Fermer" onclick={() => (appFor = null)}><Icon name="cross" size={14} /></button>
+            </div>
+            <input class="ainp srch" placeholder="Rechercher parmi les applications installées" aria-label="Rechercher" bind:value={appQuery} />
+            <div class="alist">
+              {#if !apps}<div class="empty">Recherche des applications…</div>
+              {:else}
+                {#each shownApps as [name, path] (path)}
+                  <button onclick={() => chooseApp(path)}><Icon name="grid" size={15} />{name}</button>
+                {:else}<div class="empty">Aucune application trouvée. Utilise « Parcourir… ».</div>{/each}
+              {/if}
+            </div>
+          </div>
+        {/if}
         <div class="ehead">
           <input class="mname" aria-label="Nom de la macro" bind:value={cur.name} maxlength="30" disabled={running} />
           <span class="klabel">Touche</span>
@@ -595,7 +649,9 @@
                 <span class="lbl">Touche</span>
                 {@render keycap('s:' + i, a.combo)}
               {:else}
-                <input class="ainp grow" placeholder="Programme, fichier ou lien (ex. C:\…\Discord.exe)" aria-label="Application" bind:value={a.path} disabled={running} />
+                <input class="ainp grow" placeholder="Programme, fichier ou lien" aria-label="Application" bind:value={a.path} disabled={running} />
+                <button class="pillbtn" onclick={() => openApps(a)} disabled={running}>Applications</button>
+                <button class="pillbtn" onclick={() => browse(a)} disabled={running}>Parcourir…</button>
               {/if}
               <span class="grow"></span>
               <button class="ibtn dim" aria-label="Supprimer l’action {i + 1}" onclick={() => cur.steps.splice(i, 1)} disabled={running}><Icon name="cross" size={13} /></button>

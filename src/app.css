@@ -282,7 +282,9 @@ input { user-select: text; }
 .amenu { position: absolute; left: 0; bottom: calc(100% + 0.5rem); z-index: 5; width: 15rem; display: grid; gap: 1px; padding: 0.4rem; border-radius: 16px; background: var(--surface-container-lowest); border: 1px solid var(--outline-variant); box-shadow: 0 8px 30px rgba(0, 0, 0, 0.22); }
 .amenu button { display: flex; align-items: center; gap: 0.6rem; text-align: left; border: 0; background: none; font: inherit; font-size: 0.85rem; color: var(--on-surface); padding: 0.5rem 0.6rem; border-radius: 10px; cursor: pointer; }
 .amenu button:hover { background: var(--surface-container); }
-.rep { display: flex; align-items: center; gap: 0.5rem; }
+.rep { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: flex-end; gap: 0.5rem; }
+.rep .seg { flex: 1; min-width: 0; max-width: 21rem; }
+.rep .segmented__option { padding: 0 0.4rem; font-size: 0.78rem; }
 
 /* Épinglé : progression d'une macro, boutons-icônes */
 .mini header { min-width: 0; }
@@ -302,3 +304,15 @@ input { user-select: text; }
 .stats span { font-size: 0.75rem; color: var(--on-surface-variant); }
 .stats b { font-size: 1.5rem; font-weight: 600; letter-spacing: -0.02em; }
 .stats b small { font-size: 0.75rem; font-weight: 400; color: var(--on-surface-variant); }
+
+/* Choix d'une application : couvre l'éditeur, la liste défile à l'intérieur */
+.editor { position: relative; }
+.appick { position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; gap: 0.6rem; border-radius: inherit; background: var(--surface-container-lowest); }
+.appick .srch { margin: 0 1.1rem; padding: 0.5rem 0.8rem; }
+.alist { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; display: grid; align-content: start; gap: 1px; padding: 0 0.7rem 0.8rem; }
+.alist button { display: flex; align-items: center; gap: 0.6rem; text-align: left; border: 0; background: none; font: inherit; font-size: 0.85rem; color: var(--on-surface); padding: 0.5rem 0.6rem; border-radius: 10px; cursor: pointer; }
+.alist button:hover { background: var(--surface-container); }
+.alist .empty { padding: 1.2rem; text-align: center; font-size: 0.85rem; color: var(--on-surface-variant); }
+.pillbtn { flex: none; font: inherit; font-size: 0.76rem; font-weight: 600; padding: 0.25rem 0.7rem; border-radius: 999px; cursor: pointer; color: var(--on-surface); background: none; border: 1px solid var(--field-border-color); }
+.pillbtn:hover:not(:disabled) { background: var(--surface-container-high); }
+.pillbtn:disabled { opacity: 0.5; cursor: default; }
