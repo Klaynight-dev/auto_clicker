@@ -43,23 +43,25 @@
     const drop = c.querySelector<HTMLElement>('.drop')!;
     const at = (x: number, y: number) => `translate(${x}px, ${y}px)`;
     // La goutte pend sous la pointe : son centre est à (24, 31) de la position de la souris.
-    const tx = innerWidth / 2 - 24, ty = innerHeight / 2 - 31;
-    const fx = innerWidth + 60, fy = innerHeight * 0.28;
-    await c.animate([{ transform: at(fx, fy), opacity: 1 }, { transform: at(innerWidth * .72, innerHeight * .2), offset: .45 }, { transform: at(tx + 40, ty - 24), offset: .85 }, { transform: at(tx, ty) }],
-      { duration: 950, easing: 'cubic-bezier(.3,.1,.25,1)', fill: 'forwards' }).finished;
+    // Elle tombe à un endroit différent à chaque fois, hors de la barre du haut.
+    const tx = innerWidth * (0.15 + Math.random() * 0.7) - 24, ty = innerHeight * (0.25 + Math.random() * 0.55) - 31;
+    const fx = innerWidth + 60, fy = Math.max(110, Math.min(innerHeight - 80, ty + (Math.random() - .5) * 260));
+    const mx = fx + (tx - fx) * .55, my = Math.min(fy, ty) - 40 - Math.random() * 50; // la trajectoire passe au-dessus, comme un geste
+    await c.animate([{ transform: at(fx, fy), opacity: 1 }, { transform: at(mx, my), offset: .5 }, { transform: at(tx + 36, ty - 22), offset: .85 }, { transform: at(tx, ty) }],
+      { duration: 380, easing: 'cubic-bezier(.3,.1,.25,1)', fill: 'forwards' }).finished;
     // Le clic : la souris s'enfonce, la goutte tombe d'un cran et rebondit.
     await Promise.all([
-      c.firstElementChild!.animate([{ transform: 'scale(1)' }, { transform: 'scale(.72)' }, { transform: 'scale(1)' }], { duration: 220, easing: 'ease-out' }).finished,
-      drop.animate([{ transform: 'translateY(0) scale(1)' }, { transform: 'translateY(6px) scale(1.18, .9)' }, { transform: 'translateY(0) scale(1)' }], { duration: 260, easing: 'ease-out' }).finished,
+      c.firstElementChild!.animate([{ transform: 'scale(1)' }, { transform: 'scale(.72)' }, { transform: 'scale(1)' }], { duration: 100, easing: 'ease-out' }).finished,
+      drop.animate([{ transform: 'translateY(0) scale(1)' }, { transform: 'translateY(6px) scale(1.18, .9)' }, { transform: 'translateY(0) scale(1)' }], { duration: 110, easing: 'ease-out' }).finished,
     ]);
     const ox = tx + 24, oy = ty + 31, end = Math.hypot(Math.max(ox, innerWidth - ox), Math.max(oy, innerHeight - oy));
     drop.style.opacity = '0'; // la goutte devient le cercle de la transition, qui part exactement de sa taille
     const vt = document.startViewTransition(apply);
     vt.ready.then(() => root.animate(
       { clipPath: [`circle(13px at ${ox}px ${oy}px)`, `circle(${end}px at ${ox}px ${oy}px)`] },
-      { duration: 1000, easing: 'cubic-bezier(.5,0,.15,1)', pseudoElement: '::view-transition-new(root)' }));
+      { duration: 480, easing: 'cubic-bezier(.5,0,.15,1)', pseudoElement: '::view-transition-new(root)' }));
     await vt.finished;
-    await c.animate([{ opacity: 1 }, { opacity: 0, transform: at(tx + 120, ty - 40) }], { duration: 400, easing: 'ease-in', fill: 'forwards' }).finished;
+    await c.animate([{ opacity: 1 }, { opacity: 0, transform: at(tx + 120, ty - 40) }], { duration: 160, easing: 'ease-in', fill: 'forwards' }).finished;
     c.remove(); switching = false;
   }
 
