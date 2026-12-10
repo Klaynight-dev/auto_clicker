@@ -3,6 +3,14 @@ import './app.css';
 import { mount } from 'svelte';
 import App from './App.svelte';
 import Tray from './Tray.svelte';
+import { invoke } from '@tauri-apps/api/core';
 
 // La même page sert la fenêtre principale et le menu de l'icône de notification (#tray).
-mount(location.hash === '#tray' ? Tray : App, { target: document.getElementById('app')! });
+const target = document.getElementById('app')!;
+if (location.hash === '#tray') mount(Tray, { target });
+else {
+  // Le fichier de données fait foi ; sans fichier (première fois), on garde le localStorage actuel, qui sera copié dedans.
+  const [data] = await invoke<[string | null]>('load_store').catch(() => [null] as [null]);
+  if (data) localStorage.setItem('ac', data);
+  mount(App, { target });
+}

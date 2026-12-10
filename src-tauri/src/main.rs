@@ -10,6 +10,7 @@ use std::sync::{Arc, Mutex, atomic::{AtomicBool, Ordering}};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::window::Color;
 use tauri::WindowEvent;
+use tauri_plugin_autostart::ManagerExt;
 use tauri::{AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, State, Theme, WebviewWindow};
 
 #[derive(Default)]
@@ -102,7 +103,20 @@ fn stop(running: State<Running>) {
 #[tauri::command]
 fn ready(win: WebviewWindow) {
     // Focus too: after an update the new instance must come to the foreground, not just appear behind other windows.
-    if win.label() == "main" { show_main(win.app_handle()); }
+    if win.label() != "main" { return; }
+    // Launched by the OS at login: stay out of the way, minimized in the taskbar.
+    if std::env::args().any(|a| a == "--autostart") { let _ = win.show(); let _ = win.minimize(); } else { show_main(win.app_handle()); }
+}
+
+#[tauri::command]
+fn autostart_get(app: AppHandle) -> bool {
+    app.autolaunch().is_enabled().unwrap_or(false)
+}
+
+#[tauri::command]
+fn autostart_set(on: bool, app: AppHandle) -> Result<(), String> {
+    let a = app.autolaunch();
+    (if on { a.enable() } else { a.disable() }).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -122,6 +136,60 @@ fn pick_click(app: AppHandle, win: WebviewWindow) -> Result<(), String> {
 #[tauri::command]
 async fn pick_app(win: WebviewWindow) -> Option<String> {
     let f = rfd::AsyncFileDialog::new().set_parent(&win).set_title("Choisir un programme ou un fichier").pick_file().await?;
+    Some(f.path().to_string_lossy().into_owned())
+}
+
+// ── Stockage des profils, macros et préférences : un fichier JSON dans le dossier de données (ou celui choisi dans les préférences) ──
+const STORE: &str = "auto-clicker.json";
+
+fn data_dir(app: &AppHandle) -> Result<std::path::PathBuf, String> {
+    app.path().app_data_dir().map_err(|e| e.to_string())
+}
+
+/// Dossier choisi par l'utilisateur, mémorisé dans `location.txt` à côté des données par défaut.
+fn store_dir(app: &AppHandle) -> Result<std::path::PathBuf, String> {
+    let def = data_dir(app)?;
+    let custom = std::fs::read_to_string(def.join("location.txt")).unwrap_or_default();
+    let custom = custom.trim();
+    Ok(if custom.is_empty() { def } else { custom.into() })
+}
+
+/// (contenu du fichier, dossier utilisé, dossier par défaut)
+#[tauri::command]
+fn load_store(app: AppHandle) -> Result<(Option<String>, String, String), String> {
+    let dir = store_dir(&app)?;
+    let data = std::fs::read_to_string(dir.join(STORE)).ok();
+    Ok((data, dir.to_string_lossy().into_owned(), data_dir(&app)?.to_string_lossy().into_owned()))
+}
+
+#[tauri::command]
+fn save_store(data: String, app: AppHandle) -> Result<(), String> {
+    let dir = store_dir(&app)?;
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    // Écrit puis renomme : un plantage en pleine écriture ne détruit pas le fichier existant.
+    let tmp = dir.join(format!("{STORE}.tmp"));
+    std::fs::write(&tmp, data).map_err(|e| e.to_string())?;
+    std::fs::rename(&tmp, dir.join(STORE)).map_err(|e| e.to_string())
+}
+
+/// Change le dossier de stockage (None = dossier par défaut) et y emporte le fichier actuel s'il n'en a pas déjà un.
+#[tauri::command]
+fn set_store_dir(dir: Option<String>, app: AppHandle) -> Result<String, String> {
+    let old = store_dir(&app)?;
+    let def = data_dir(&app)?;
+    let new = dir.filter(|d| !d.trim().is_empty()).map(std::path::PathBuf::from).unwrap_or_else(|| def.clone());
+    std::fs::create_dir_all(&new).map_err(|e| e.to_string())?;
+    if new != old && !new.join(STORE).exists() && old.join(STORE).exists() {
+        std::fs::copy(old.join(STORE), new.join(STORE)).map_err(|e| e.to_string())?;
+    }
+    std::fs::create_dir_all(&def).map_err(|e| e.to_string())?;
+    std::fs::write(def.join("location.txt"), if new == def { String::new() } else { new.to_string_lossy().into_owned() }).map_err(|e| e.to_string())?;
+    Ok(new.to_string_lossy().into_owned())
+}
+
+#[tauri::command]
+async fn pick_dir(win: WebviewWindow) -> Option<String> {
+    let f = rfd::AsyncFileDialog::new().set_parent(&win).set_title("Dossier de stockage").pick_folder().await?;
     Some(f.path().to_string_lossy().into_owned())
 }
 
@@ -158,9 +226,10 @@ fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
+        .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, Some(vec!["--autostart"])))
         .manage(Running::default())
         .manage(InTray(AtomicBool::new(true)))
-        .invoke_handler(tauri::generate_handler![start, stop, cursor, ready, set_hotkeys, pin, pick_click, cancel_pick, pick_app, list_apps, set_tray, tray_action])
+        .invoke_handler(tauri::generate_handler![start, stop, cursor, ready, set_hotkeys, pin, pick_click, cancel_pick, pick_app, list_apps, set_tray, tray_action, autostart_get, autostart_set, load_store, save_store, set_store_dir, pick_dir])
         .setup(|app| {
             // Native background matching the page, so the window never flashes white while the webview loads.
             if let Some(w) = app.get_webview_window("main") {

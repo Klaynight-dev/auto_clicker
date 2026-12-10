@@ -1,7 +1,7 @@
 <script lang="ts">
   import Segmented from './Segmented.svelte';
   import Icon from './Icon.svelte';
-  import { SectionCard, ToggleSwitch, FormInput, Button } from '@kotbo/ui';
+  import { SectionCard, ToggleSwitch, FormInput, Button, Modal } from '@kotbo/ui';
   import { invoke } from '@tauri-apps/api/core';
   import { listen } from '@tauri-apps/api/event';
   import { getCurrentWindow } from '@tauri-apps/api/window';
@@ -63,7 +63,27 @@
   let tray = $state<boolean>(saved.tray ?? true);
   let prefs = $state(false);
   $effect(() => { invoke('set_tray', { on: tray }); });
-  $effect(() => localStorage.setItem('ac', JSON.stringify({ macros, sel, hk, corner, profiles, active, tray })));
+  // Thème : Auto suit Windows ; Clair/Sombre forcent la palette (data-theme, lu par app.css).
+  let theme = $state<'auto' | 'light' | 'dark'>(saved.theme ?? 'auto');
+  $effect(() => { if (theme === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = theme; });
+  // Lancement avec Windows : la source de vérité est le système, pas le fichier de préférences.
+  let autostart = $state(false);
+  invoke<boolean>('autostart_get').then((v) => (autostart = v)).catch(() => {});
+  const setAutostart = (v: boolean) => { autostart = v; invoke('autostart_set', { on: v }).catch(() => (autostart = !v)); };
+  $effect(() => {
+    const json = JSON.stringify({ macros, sel, hk, corner, profiles, active, tray, theme });
+    localStorage.setItem('ac', json); // copie de secours si le fichier est inaccessible
+    invoke('save_store', { data: json }).catch(() => {});
+  });
+  // Où sont rangés profils, macros et préférences (fichier JSON).
+  let store = $state({ dir: '', def: '' });
+  let storeErr = $state('');
+  invoke<[string | null, string, string]>('load_store').then(([, dir, def]) => (store = { dir, def })).catch(() => {});
+  async function moveStore(dir: string | null) {
+    storeErr = '';
+    try { store.dir = await invoke<string>('set_store_dir', { dir }); } catch (e) { storeErr = String(e); }
+  }
+  const chooseStore = async () => { const d = await invoke<string | null>('pick_dir'); if (d) moveStore(d); };
   const snap = (name: string): Profile => ({ name, cfg: $state.snapshot(cfg), macros: $state.snapshot(macros) as Macro[] });
   function saveProfile(name = pname.trim()) {
     if (!name) return;
@@ -385,7 +405,6 @@
   const t = e.target as Element;
   if (menu && !t.closest('.hkwrap')) menu = false;
   if (pmenu && !t.closest('.pfwrap')) pmenu = false;
-  if (prefs && !t.closest('.prwrap')) prefs = false;
   if (amenu && !t.closest('.addwrap')) amenu = false;
 }} />
 
@@ -470,17 +489,7 @@
         </div>
       {/if}
     </div>
-    <div class="pfwrap prwrap">
-      <button class="upd" aria-expanded={prefs} onclick={() => (prefs = !prefs)}>Préférences</button>
-      {#if prefs}
-        <div class="pfmenu" transition:fly={{ y: -6, duration: 150, easing: cubicOut }}>
-          <div class="inline prow">
-            <div><div class="name">Zone de notification</div><div class="hint">Fermer la fenêtre la garde en arrière-plan, avec une icône près de l'horloge. Désactivé : fermer quitte l'application.</div></div>
-            <ToggleSwitch checked={tray} onToggle={(v) => (tray = v)} ariaLabel="Garder l'application dans la zone de notification" />
-          </div>
-        </div>
-      {/if}
-    </div>
+    <button class="upd" aria-haspopup="dialog" onclick={() => { pmenu = false; prefs = true; }}>Préférences</button>
     <button class="upd" aria-label="Épingler" title="Épingler en petit, par-dessus les autres fenêtres" onclick={() => setPin(true)}>Épingler</button>
     <button class="upd" class:avail={upd === 'available'} onclick={upd === 'available' ? install : check}
       disabled={upd === 'checking' || upd === 'installing'}>{updLabel}</button>
@@ -778,3 +787,31 @@
   </footer>
 </div>
 {/if}
+
+<Modal bind:open={prefs} title="Préférences" size="sm">
+  <div class="inline prow">
+    <div><div class="name">Zone de notification</div><div class="hint">Fermer la fenêtre la garde en arrière-plan, avec une icône près de l'horloge. Désactivé : fermer quitte l'application.</div></div>
+    <ToggleSwitch checked={tray} onToggle={(v) => (tray = v)} ariaLabel="Garder l'application dans la zone de notification" />
+  </div>
+  <div class="inline prow">
+    <div><div class="name">Lancer au démarrage</div><div class="hint">Ouvre l'application, réduite dans la barre des tâches, à l'ouverture de session Windows.</div></div>
+    <ToggleSwitch checked={autostart} onToggle={setAutostart} ariaLabel="Lancer l'application au démarrage de Windows" />
+  </div>
+  <div class="prow">
+    <div class="name">Thème</div>
+    <Segmented label="Thème d'affichage" value={theme} onchange={(v) => (theme = v)}
+      options={[{ value: 'auto', label: 'Auto' }, { value: 'light', label: 'Clair' }, { value: 'dark', label: 'Sombre' }]} />
+  </div>
+  <div class="prow store">
+    <div>
+      <div class="name">Stockage des données</div>
+      <div class="hint">Profils, macros et préférences sont enregistrés dans ce dossier.</div>
+      <code class="path">{store.dir}</code>
+      {#if storeErr}<div class="err">{storeErr}</div>{/if}
+    </div>
+    <div class="sbtns">
+      <button class="pillbtn" onclick={chooseStore}>Changer…</button>
+      <button class="pillbtn" onclick={() => moveStore(null)} disabled={store.dir === store.def}>Par défaut</button>
+    </div>
+  </div>
+</Modal>

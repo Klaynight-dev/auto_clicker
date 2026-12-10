@@ -8,7 +8,9 @@
     <style>
       html { background: #f6f4ef; color-scheme: light dark; }
       @media (prefers-color-scheme: dark) { html { background: #121118; } }
+      html[data-theme='light'] { background: #f6f4ef; color-scheme: light; } html[data-theme='dark'] { background: #121118; color-scheme: dark; }
     </style>
+    <script>try { const t = JSON.parse(localStorage.ac).theme; if (t && t !== 'auto') document.documentElement.dataset.theme = t; } catch {}</script>
     <!-- Affiche la fenêtre (cachée au lancement) dès que la page démarre, sans attendre le JS. -->
     <script>window.__TAURI_INTERNALS__?.invoke('ready');</script>
   </head>
