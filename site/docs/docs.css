@@ -1,0 +1,17 @@
+.docs { max-width: 1100px; margin: 0 auto; padding: 7rem 1.5rem 4rem; display: grid; grid-template-columns: 200px 1fr; gap: 3rem; align-items: start; }
+.docs nav { position: sticky; top: 6rem; display: grid; gap: .25rem; }
+.docs nav a { padding: .5rem .9rem; border-radius: 12px; text-decoration: none; color: var(--color-on-surface-variant); font-weight: 600; }
+.docs nav a:hover { background: color-mix(in srgb, var(--color-on-background) 8%, transparent); }
+.docs nav a[aria-current] { background: var(--color-primary); color: var(--color-on-primary); }
+.docs article { min-width: 0; }
+.docs h1 { font: 700 2.4rem/1.1 var(--font-display); margin: 0 0 1rem; }
+.docs h2 { font-size: 1.6rem; margin: 2.2rem 0 .8rem; }
+.docs h3 { font: 700 1.2rem var(--font-display); margin: 1.6rem 0 .5rem; }
+.docs article a { text-decoration: underline; text-underline-offset: 3px; }
+.docs img { max-width: 100%; border-radius: 16px; }
+.docs code { font-size: .9em; padding: .1em .35em; border-radius: 6px; background: color-mix(in srgb, var(--color-on-background) 10%, transparent); }
+.docs pre { overflow-x: auto; padding: 1rem; border-radius: 14px; background: var(--color-surface-container-lowest); }
+.docs pre code { padding: 0; background: none; }
+.docs table { display: block; overflow-x: auto; border-collapse: collapse; }
+.docs th, .docs td { padding: .5rem .8rem; border-bottom: 1px solid color-mix(in srgb, var(--color-on-background) 14%, transparent); text-align: left; vertical-align: top; }
+@media (max-width: 760px) { .docs { grid-template-columns: 1fr; gap: 1rem; } .docs nav { position: static; grid-auto-flow: column; overflow-x: auto; } .docs nav a { white-space: nowrap; } }

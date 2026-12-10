@@ -102,7 +102,7 @@
   <div class="bar glass-solid" class:scrolled>
     <a class="brand" href="#top"><img src="./icon.svg" alt="" /><span>Auto Clicker</span><small>Bêta</small></a>
     <nav class="links glass-solid" aria-label="Sections">
-      <a href="#fonctions">Fonctionnalités</a><a href="#principe">Principe</a><a href="#docs">Documentation</a><a href="#download">Télécharger</a><a href="#faq">FAQ</a>
+      <a href="#fonctions">Fonctionnalités</a><a href="#principe">Principe</a><a href="./docs/">Documentation</a><a href="#download">Télécharger</a><a href="#faq">FAQ</a>
       <a href={repo} target="_blank" rel="noopener"><Papicon icon="code" size={16} />Code source</a>
     </nav>
     <div class="right">
@@ -139,6 +139,7 @@
 
   <section id="docs" class="faq reveal">
     <h2>Documentation</h2>
+    <p class="intro"><a href="./docs/">Lire la documentation complète</a> : tutoriel, macros, architecture…</p>
     <div class="qs">
       {#each docs as [e, q, a], n}
         <div class="qa glass-solid" class:open={docOpen === n}>
