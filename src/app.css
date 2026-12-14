@@ -205,9 +205,20 @@ input { user-select: text; }
 .hkrow { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; font-size: 0.85rem; }
 
 /* Version épinglée */
+.pinbtn.going svg { animation: pinpress 0.28s cubic-bezier(0.5, 0, 0.75, 0) forwards; color: var(--primary-color); }
+@keyframes pinpress { 0% { transform: rotate(0); } 45% { transform: rotate(-35deg) translateY(-2px); } 100% { transform: rotate(0) translateY(3px) scale(0.9); } }
+.mini { animation: minin 0.32s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.mini > * { animation: minin 0.38s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.mini > :nth-child(2) { animation-delay: 0.04s; }
+.mini > :nth-child(3) { animation-delay: 0.08s; }
+@keyframes minin { from { opacity: 0; transform: translateY(6px) scale(0.98); } }
+.mini header .tack { display: grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 50%; color: var(--on-primary-container-color); background: var(--primary-container-color); flex: none; }
+.mini header .tack svg { animation: tackin 0.5s 0.15s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+@keyframes tackin { from { transform: translateY(-8px) rotate(-40deg); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .mini, .mini > *, .mini header .tack svg, .pinbtn.going svg { animation: none; } }
 .mini { height: 100vh; display: grid; grid-template-rows: auto 1fr auto; gap: 0.6rem; padding: 0.6rem 0.8rem 0.8rem; box-sizing: border-box; background: var(--background); }
 .mini header { display: flex; align-items: center; gap: 0.4rem; font-size: 0.8rem; }
-.mini header b { margin-right: auto; }
+.mini header b { margin-right: auto; font-weight: 600; }
 .mini .go { min-width: 0; padding: 0.55rem 1rem; font-size: 0.9rem; }
 
 /* Profils */
@@ -375,7 +386,6 @@ html { background: var(--background); }
 .aitem.pick { border: 0; background: none; font: inherit; font-size: 0.85rem; color: var(--on-surface); cursor: pointer; }
 .aitem.pick:hover:not(:disabled) { background: var(--surface-container); }
 .aitem.pick:disabled { opacity: 0.45; cursor: default; }
-.afbody { display: grid; gap: 0.5rem; }
 .aadd { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
 .aadd .ainp { flex: 1; min-width: 8rem; }
 .apick { display: grid; gap: 0.4rem; }

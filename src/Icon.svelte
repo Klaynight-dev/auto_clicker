@@ -19,11 +19,14 @@
   const EVENODD = ['plus', 'clock', 'pin', 'ext'];
   // Papicons n'a pas de souris : trois dessinées dans le même style (corps estompé, bouton visé plein).
   const MOUSE = { mouseL: 'M12 2a7 7 0 0 0-7 7v2h7z', mouseR: 'M12 2a7 7 0 0 1 7 7v2h-7z', mouseM: 'M10.5 5.5a1.5 1.5 0 0 1 3 0v3a1.5 1.5 0 0 1-3 0z' };
-  const { name, size = 16 }: { name: keyof typeof PATHS | keyof typeof MOUSE; size?: number } = $props();
+  const { name, size = 16 }: { name: keyof typeof PATHS | keyof typeof MOUSE | 'tack'; size?: number } = $props();
 </script>
 
 <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" class="ico">
-  {#if name in MOUSE}
+  {#if name === 'tack'}
+    <!-- Punaise de Lucide (ISC), tracée en contour : Papicons n'en a pas. -->
+    <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5" /><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" /></g>
+  {:else if name in MOUSE}
     <rect x="5" y="2" width="14" height="20" rx="7" opacity=".3" />
     <path d={MOUSE[name as keyof typeof MOUSE]} />
   {:else}

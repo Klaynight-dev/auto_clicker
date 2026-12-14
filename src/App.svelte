@@ -164,6 +164,9 @@
   };
   const ORDER = ['tr', 'br', 'bl', 'tl'];
   const nextCorner = $derived(ORDER[(ORDER.indexOf(corner) + 1) % 4] as 'tr' | 'br' | 'bl' | 'tl');
+  // La punaise s'enfonce, puis la fenêtre se réduit : le geste se voit avant le changement.
+  let pinning = $state(false);
+  const goPin = () => { pinning = true; setTimeout(() => { setPin(true); pinning = false; }, 280); };
   const setPin = (on: boolean, c = corner) => {
     corner = c;
     pinned = on;
@@ -493,6 +496,7 @@
 <div class="mini">
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <header data-tauri-drag-region onpointerdown={(e) => (grab = [e.clientX, e.clientY])} onpointermove={dragMove} onpointerup={() => (grab = null)}>
+    <span class="tack" aria-hidden="true"><Icon name="tack" size={14} /></span>
     <b>{picking ? tr('Ajouter un point') : tab === 'macro' ? (runName ?? cur?.name) : 'Auto Clicker'}</b>
     {#if !picking}
       <button class="ibtn" aria-label={tr('Déplacer dans le coin suivant')} title={tr('Déplacer dans le coin suivant')} onclick={() => setPin(true, nextCorner)}><Icon name={nextCorner} size={15} /></button>
@@ -565,7 +569,7 @@
       {/if}
     </div>
     <button class="upd" aria-haspopup="dialog" onclick={() => { pmenu = false; prefs = true; }}>{tr('Préférences')}</button>
-    <button class="upd" aria-label={tr('Épingler')} title={tr('Épingler en petit, par-dessus les autres fenêtres')} onclick={() => setPin(true)}>{tr('Épingler')}</button>
+    <button class="ibtn pinbtn" class:going={pinning} aria-label={tr('Épingler')} title={tr('Épingler en petit, par-dessus les autres fenêtres')} onclick={goPin}><Icon name="tack" size={16} /></button>
     <button class="upd" class:avail={upd === 'available'} onclick={upd === 'available' ? install : check}
       disabled={upd === 'checking' || upd === 'installing'}>{updLabel}</button>
     <div class="win">
