@@ -568,9 +568,9 @@
       {/if}
     </div>
     <button class="upd" aria-haspopup="dialog" onclick={() => { pmenu = false; prefs = true; }}>{tr('Préférences')}</button>
-    <button class="ibtn pinbtn" class:going={pinning} aria-label={tr('Épingler')} title={tr('Épingler en petit, par-dessus les autres fenêtres')} onclick={goPin}><Icon name="tack" size={16} /></button>
     <button class="upd" class:avail={upd === 'available'} onclick={upd === 'available' ? install : check}
       disabled={upd === 'checking' || upd === 'installing'}>{updLabel}</button>
+    <button class="ibtn pinbtn" class:going={pinning} aria-label={tr('Épingler')} title={tr('Épingler en petit, par-dessus les autres fenêtres')} onclick={goPin}><Icon name="tack" size={16} /></button>
     <div class="win">
       <button aria-label={tr('Réduire')} onclick={() => win.minimize()}>
         <svg viewBox="0 0 12 12"><path d="M2 6h8" /></svg>
