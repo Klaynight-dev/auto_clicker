@@ -15,3 +15,6 @@
 .docs table { display: block; overflow-x: auto; border-collapse: collapse; }
 .docs th, .docs td { padding: .5rem .8rem; border-bottom: 1px solid color-mix(in srgb, var(--color-on-background) 14%, transparent); text-align: left; vertical-align: top; }
 @media (max-width: 760px) { .docs { grid-template-columns: 1fr; gap: 1rem; } .docs nav { position: static; grid-auto-flow: column; overflow-x: auto; } .docs nav a { white-space: nowrap; } }
+.docs video { width: 100%; border-radius: 16px; display: block; margin: 1rem 0; }
+.docs .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 1rem 0; }
+@media (max-width: 760px) { .docs .duo { grid-template-columns: 1fr; } }

@@ -1,12 +1,12 @@
 # Tutoriel : premier clic en 2 minutes
 
-![Écran principal](img/ecran-clic.jpg)
+<div class="duo"><img src="img/clic-dark.jpg" alt="Écran Clic, thème sombre"><img src="img/clic-light.jpg" alt="Écran Clic, thème clair"></div>
 
-> Capture de l'écran « Clic ». Le thème suit celui de Windows ([version sombre](img/ecran-clic-sombre.jpg)).
+> L'écran « Clic » dans les deux thèmes. Le thème suit celui de Windows (réglable dans les préférences).
 
 ## 1. Régler la cadence
 
-Dans la carte en haut à gauche, saisissez l'intervalle. L'estimation (« ≈ 10 clics / seconde ») se met à jour sous le grand chiffre. Ici : 100 ms.
+Dans la carte en haut à gauche, choisissez un préréglage : **Lent** (2,5/s), **Normal** (7,5/s), **Rapide** (13,5/s) ou **Turbo** (25/s). Le grand chiffre indique le nombre de clics par seconde. Pour une valeur exacte, cliquez sur **Régler l'intervalle précisément** (heures, minutes, secondes, millisecondes).
 
 ## 2. Choisir le comportement (colonne de droite)
 
@@ -17,13 +17,19 @@ Dans la carte en haut à gauche, saisissez l'intervalle. L'estimation (« ≈ 10
 
 ## 3. Humaniser (optionnel)
 
-Carte « Humanisation » : variation d'intervalle (± 20 % sur la capture), décalage de position (actif seulement en position fixe) et pauses aléatoires. Détails : [Humanisation](humanisation.md).
+Carte « Rendu humain » : choisissez **Aucun**, **Léger**, **Naturel** ou **Lourd**. **Modifier** ouvre le détail : variation d'intervalle, variation de position (position fixe seulement) et pauses aléatoires. Détails : [Humanisation](humanisation.md).
 
-## 4. Démarrer
+## 4. Vérifier avec le Testeur
+
+L'onglet **Testeur** est une zone de test : lancez le clic au-dessus et lisez le débit réel, la régularité et la courbe des intervalles. Voir [Testeur](testeur.md).
+
+<video src="video/demo-light.mp4" controls muted loop playsinline preload="metadata"></video>
+
+## 5. Démarrer
 
 Cliquez sur **Démarrer**, ou appuyez sur **F1** depuis n'importe quelle fenêtre. F1 arrête aussi. Pour changer la touche, cliquez sur le badge `F1` puis appuyez sur la nouvelle combinaison (Échap annule).
 
-## 5. Créer une macro
+## 6. Créer une macro
 
 1. Passez à l'onglet des macros et créez-en une.
 2. **Ajouter une action** : Clic (cliquez à l'écran pour prendre la position), Attente, Texte, Touche ou Application.
@@ -41,7 +47,7 @@ Exemple : ouvrir le Bloc-notes, taper un texte, l'enregistrer.
 
 Référence complète : [Macros](macros.md).
 
-## 6. Garder l'appli discrète
+## 7. Garder l'appli discrète
 
 - **Épingler** : petite fenêtre toujours visible dans un coin.
 - **×** : masque la fenêtre, les raccourcis restent actifs ; **Alt+F4** quitte.

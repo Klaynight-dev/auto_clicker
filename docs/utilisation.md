@@ -1,16 +1,22 @@
 # Utilisation
 
+<video src="video/demo-dark.mp4" controls muted loop playsinline preload="metadata"></video>
+
 ## Clic simple
 
 | Réglage | Détail |
 |---|---|
-| Intervalle | heures + minutes + secondes + millisecondes, minimum 1 ms. Environ 1000 clics/s sont atteignables. |
+| Intervalle | préréglages Lent / Normal / Rapide / Turbo, ou réglage précis (heures, minutes, secondes, millisecondes, minimum 1 ms). Intervalle nul : clics en continu. |
 | Bouton | gauche, milieu ou droit |
 | Type | simple ou double clic |
 | Répétition | infinie, ou un nombre de clics défini (arrêt automatique) |
 | Position | curseur actuel, ou position fixe `X / Y` |
 
 Pour une position fixe, **Capturer** avale le prochain clic gauche n'importe où à l'écran (l'application visée ne le reçoit pas) et en enregistre les coordonnées. Un variante à minuteur lit la position du curseur après 3 s, utile quand le clic est impossible (menu qui se ferme…). Pendant la capture, la fenêtre se réduit comme en mode épinglé pour ne pas gêner.
+
+## Filtre d'applications
+
+Carte « Filtre d'applications » : **Toutes** (aucune restriction), **Liste blanche** (clique seulement quand la fenêtre au premier plan appartient à un des programmes listés) ou **Liste noire** (ne clique jamais dans ceux-là). Ajoutez un programme par son nom, avec **Parcourir…** ou **Détecter** (programmes ayant une fenêtre ouverte).
 
 ## Raccourcis globaux
 
@@ -19,6 +25,21 @@ Pour une position fixe, **Capturer** avale le prochain clic gauche n'importe où
 - Un raccourci accepte `Ctrl`, `Alt`, `Maj` + une touche. **Échap** annule la capture.
 - Les boutons de souris ne sont **pas** utilisables comme raccourci global (ils le sont comme action « Touche » dans une macro).
 - Si une combinaison est déjà prise par un autre programme, l'erreur s'affiche sous le raccourci.
+
+## Préférences
+
+Bouton **Préférences** en haut :
+
+| Réglage | Effet |
+|---|---|
+| Zone de notification | fermer la fenêtre la garde en arrière-plan |
+| Maintenir pour cliquer | le clic ou la macro tourne tant que le raccourci est maintenu |
+| Lancer au démarrage | ouvre l'application réduite à l'ouverture de session Windows |
+| Thème | Auto, Clair ou Sombre |
+| Langue | Auto, français ou anglais |
+| Arrière-plan | image personnalisée derrière l'interface (3 Mo max) avec réglage de l'assombrissement |
+| Nouveautés | ce qui a changé dans les dernières versions |
+| Stockage des données | dossier des profils, macros et préférences |
 
 ## Profils
 
@@ -43,4 +64,4 @@ Un bouton unique recherche, télécharge, vérifie la signature, installe et rel
 
 ## Données
 
-Tout est enregistré localement dans le `localStorage` de la fenêtre (clé `ac`) : macros, raccourcis, profils, coin d'épinglage, préférences. Rien n'est envoyé en ligne en dehors de la vérification de mise à jour.
+Tout est enregistré localement (par défaut dans le stockage de la fenêtre, ou dans le dossier choisi dans Préférences) : macros, raccourcis, profils, coin d'épinglage, préférences. Rien n'est envoyé en ligne en dehors de la vérification de mise à jour.

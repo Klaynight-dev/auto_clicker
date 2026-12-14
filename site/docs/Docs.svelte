@@ -4,8 +4,9 @@
   // Les pages sont les fichiers de docs/ : une seule source, lisible aussi sur GitHub.
   const raw = import.meta.glob('../../docs/*.md', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
   const imgs = import.meta.glob('../../docs/img/*', { query: '?url', import: 'default', eager: true }) as Record<string, string>;
+  const vids = import.meta.glob('../../docs/video/*', { query: '?url', import: 'default', eager: true }) as Record<string, string>;
   const repo = 'https://github.com/Klaynight-dev/auto_clicker';
-  const pages: [string, string][] = [['README', 'Présentation'], ['tutoriel', 'Tutoriel'], ['utilisation', 'Utilisation'], ['macros', 'Macros'], ['humanisation', 'Humanisation'], ['architecture', 'Architecture'], ['developpement', 'Développement']];
+  const pages: [string, string][] = [['README', 'Présentation'], ['tutoriel', 'Tutoriel'], ['utilisation', 'Utilisation'], ['testeur', 'Testeur'], ['macros', 'Macros'], ['humanisation', 'Humanisation'], ['architecture', 'Architecture'], ['developpement', 'Développement']];
   const src = (id: string) => raw[`../../docs/${id}.md`] ?? '';
 
   let id = $state(location.hash.slice(1));
@@ -16,6 +17,7 @@
   const html = $derived(
     (marked.parse(src(id), { async: false }) as string)
       .replace(/src="img\/([^"]+)"/g, (_, f) => `src="${imgs[`../../docs/img/${f}`]}"`) // images de docs/img, empaquetées par Vite
+      .replace(/src="video\/([^"]+)"/g, (_, f) => `src="${vids[`../../docs/video/${f}`]}"`)
       .replace(/href="([\w-]+)\.md"/g, (_, p) => `href="#${p === 'README' ? '' : p}"`)       // liens entre pages
       .replace(/href="\.\.\/(\.github[^"]*)"/g, `href="${repo}/blob/main/$1"`),             // fichiers hors de docs/
   );
