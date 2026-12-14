@@ -80,6 +80,44 @@ fn on_layout(k: HotKey) -> HotKey {
     OEM.iter().find(|o| o.2 == vk).map_or(k, |o| HotKey::new(Some(k.mods), o.0))
 }
 
+/// Mouse buttons used as hotkeys: (button, name the UI gave it). Button numbers are JS `button`: 1 middle, 3 back, 4 forward.
+static MOUSE: Mutex<Vec<(u8, String)>> = Mutex::new(Vec::new());
+static APP: std::sync::OnceLock<AppHandle> = std::sync::OnceLock::new();
+
+/// Low-level mouse hook: a bound button fires its hotkey (press and release) and is swallowed, so "back" doesn't navigate.
+/// Events we inject ourselves (the auto clicker) are ignored.
+unsafe extern "system" fn mouse_hook(code: i32, wp: usize, lp: isize) -> isize {
+    use windows_sys::Win32::UI::WindowsAndMessaging::*;
+    unsafe {
+        if code >= 0 {
+            let ms = &*(lp as *const MSLLHOOKSTRUCT);
+            let m = wp as u32;
+            let button = match m {
+                WM_MBUTTONDOWN | WM_MBUTTONUP => Some(1u8),
+                WM_XBUTTONDOWN | WM_XBUTTONUP => match ms.mouseData >> 16 { 1 => Some(3), 2 => Some(4), _ => None },
+                _ => None,
+            };
+            if let (Some(b), 0) = (button, ms.flags & LLMHF_INJECTED) {
+                let name = MOUSE.lock().unwrap().iter().find(|(k, _)| *k == b).map(|(_, n)| n.clone());
+                if let (Some(n), Some(app)) = (name, APP.get()) {
+                    let _ = app.emit(if m == WM_MBUTTONDOWN || m == WM_XBUTTONDOWN { "hotkey" } else { "hotkey_up" }, n);
+                    return 1;
+                }
+            }
+        }
+        CallNextHookEx(std::ptr::null_mut(), code, wp, lp)
+    }
+}
+
+fn spawn_mouse_hook() {
+    use windows_sys::Win32::{System::LibraryLoader::GetModuleHandleW, UI::WindowsAndMessaging::*};
+    std::thread::spawn(|| unsafe {
+        SetWindowsHookExW(WH_MOUSE_LL, Some(mouse_hook), GetModuleHandleW(std::ptr::null()), 0);
+        let mut msg = std::mem::zeroed();
+        while GetMessageW(&mut msg, std::ptr::null_mut(), 0, 0) > 0 {} // the hook only runs while its thread pumps messages
+    });
+}
+
 /// Replaces every global hotkey: `keys` = [(name, "ctrl+KeyA")…]. The UI gets the name back in "hotkey".
 #[tauri::command]
 fn set_hotkeys(keys: Vec<(String, String)>, hk: State<Hotkeys>) -> Result<(), String> {
@@ -89,7 +127,12 @@ fn set_hotkeys(keys: Vec<(String, String)>, hk: State<Hotkeys>) -> Result<(), St
         let _ = mgr.0.unregister(k);
     }
     let mut err = None;
+    let mut mouse = Vec::new();
     for (name, key) in keys {
+        if let Some(b) = key.rsplit('+').next().and_then(|k| k.strip_prefix("Mouse")).and_then(|n| n.parse::<u8>().ok()) {
+            mouse.push((b, name)); // not a keyboard hotkey: the mouse hook handles it
+            continue;
+        }
         let r = key.parse::<HotKey>().map(on_layout).map_err(|e| e.to_string()).and_then(|k| {
             if bound.iter().any(|(b, _)| *b == k) { return Err(format!("{key} : déjà utilisée par une autre action")); }
             mgr.0.register(k).map_err(|e| format!("{key} : {e}"))?;
@@ -98,6 +141,7 @@ fn set_hotkeys(keys: Vec<(String, String)>, hk: State<Hotkeys>) -> Result<(), St
         });
         err = err.or(r.err());
     }
+    *MOUSE.lock().unwrap() = mouse;
     err.map_or(Ok(()), Err)
 }
 
@@ -296,6 +340,8 @@ fn main() {
             }
             // The UI owns the config and the key bindings (set_hotkeys); a hotkey press just tells it which one fired.
             let bound = Arc::new(Mutex::new(Vec::new()));
+            let _ = APP.set(app.handle().clone());
+            spawn_mouse_hook();
             app.manage(Hotkeys { mgr: Mutex::new(Mgr(GlobalHotKeyManager::new()?)), bound: bound.clone() });
             let handle = app.handle().clone();
             std::thread::spawn(move || {

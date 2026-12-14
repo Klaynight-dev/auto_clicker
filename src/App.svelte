@@ -35,7 +35,7 @@
     | { type: 'text'; text: string; enter: boolean }
     | { type: 'key'; combo: string }
     | { type: 'launch'; path: string };
-  type Macro = { id: string; emoji?: string; name: string; key: string; mode: 'once' | 'loop' | 'n'; n: number; steps: Act[] };
+  type Macro = { id: string; hold?: boolean; emoji?: string; name: string; key: string; mode: 'once' | 'loop' | 'n'; n: number; steps: Act[] };
   const uid = () => Math.random().toString(36).slice(2, 8);
   // Anciennes étapes {x, y, button, delay} → un clic suivi d'une attente.
   const legacy = (steps: any[] = []): Act[] =>
@@ -167,8 +167,11 @@
   };
 
   const fr = (n: number) => String(+n.toFixed(1)).replace('.', isEn() ? '.' : ',');
-  const repeatOf = (m: Macro) => (m.mode === 'once' ? 1 : m.mode === 'loop' ? null : Math.max(1, m.n || 1));
+  const repeatOf = (m: Macro) => (m.hold ? null : m.mode === 'once' ? 1 : m.mode === 'loop' ? null : Math.max(1, m.n || 1));
   // Une seule exécution à la fois : « clic » ou l'id d'une macro.
+  // « Maintenir pour cliquer » : réglage du clic, et un par macro.
+  const idOf = (name: string) => (name === 'clic' ? 'clic' : name.slice(2));
+  const holdOf = (id: string) => (id === 'clic' ? hold : !!macros.find((m) => m.id === id)?.hold);
   const toggle = (target: string = 'clic') => {
     if (running) return invoke('stop');
     prog = null;
@@ -186,7 +189,8 @@
     k ? k.split('+').map((p) => (/^Mouse\d$/.test(p) ? tr(MOUSE[+p[5]]) : p.replace(/Key|Digit/, '').replace(/^(ctrl|alt|shift)$/, (m) => m[0].toUpperCase() + m.slice(1)))).join('+') : '—';
   const keyList = $derived<[string, string][]>([['clic', hk.clic], ...macros.filter((m) => m.key).map((m) => ['m:' + m.id, m.key] as [string, string])]);
   $effect(() => {
-    invoke('set_hotkeys', { keys: keyList }).then(() => (hkErr = ''), (e) => (hkErr = String(e)));
+    // Pendant la capture, plus aucun raccourci global : sinon F1 (déjà liée) est avalée par le système avant d'arriver ici.
+    invoke('set_hotkeys', { keys: capturing ? [] : keyList }).then(() => (hkErr = ''), (e) => (hkErr = String(e)));
   });
   function onkey(e: KeyboardEvent) {
     // Alt+F4 quitte pour de bon, même si « garder en arrière-plan » est activé (comme Discord) ; le bouton × reste un simple masquage.
@@ -203,20 +207,25 @@
     capturing = null;
   }
 
-  // Pendant la capture d'une action « touche », un clic de souris dans la fenêtre devient la touche
-  // (les raccourcis globaux, eux, ne gèrent pas la souris). Le clic est avalé pour ne rien déclencher d'autre.
+  // Pendant la capture, un clic de souris dans la fenêtre devient la touche (action « touche » : tous les boutons ;
+  // raccourci global : milieu et latéraux, captés par un hook souris côté Rust). Le clic est avalé pour ne rien déclencher d'autre.
   let swallow = false;
   function onmouse(e: PointerEvent) {
-    if (!capturing?.startsWith('s:')) return;
+    const step = capturing?.startsWith('s:');
+    // Un raccourci global accepte le bouton du milieu et les boutons latéraux (1, 3, 4) ; gauche et droit restent à l'interface.
+    if (!capturing || (!step && ![1, 3, 4].includes(e.button))) return;
     e.preventDefault();
     e.stopPropagation();
-    const a = cur?.steps[+capturing.slice(2)];
-    if (a?.type === 'key') a.combo = [e.ctrlKey && 'ctrl', e.altKey && 'alt', e.shiftKey && 'shift', 'Mouse' + e.button].filter(Boolean).join('+');
+    if (step) {
+      const a = cur?.steps[+capturing.slice(2)];
+      if (a?.type === 'key') a.combo = [e.ctrlKey && 'ctrl', e.altKey && 'alt', e.shiftKey && 'shift', 'Mouse' + e.button].filter(Boolean).join('+');
+    } else if (capturing === 'clic') hk.clic = 'Mouse' + e.button;
+    else { const m = macros.find((x) => x.id === capturing!.slice(2)); if (m) m.key = 'Mouse' + e.button; }
     capturing = null;
     swallow = true;
     setTimeout(() => (swallow = false), 400);
   }
-  const noClick = (e: Event) => { if (swallow || capturing?.startsWith('s:')) { e.preventDefault(); e.stopPropagation(); } };
+  const noClick = (e: Event) => { if (swallow || capturing?.startsWith('s:') || (capturing && (e as MouseEvent).button > 0 && (e as MouseEvent).button !== 2)) { e.preventDefault(); e.stopPropagation(); } };
 
   // Ajout d'une action. « click » avale le prochain clic (l'appli visée ne le reçoit pas), « timer » lit le curseur après 3 s.
   const ACTS = {
@@ -442,8 +451,8 @@
     const t = setTimeout(check, 1200);
     const subs = [
       listen<boolean>('running', (e) => { running = e.payload; if (!e.payload) prog = null; }),
-      listen<string>('hotkey', (e) => !capturing && !(hold && running) && toggle(e.payload === 'clic' ? 'clic' : e.payload.slice(2))),
-      listen<string>('hotkey_up', () => hold && running && invoke('stop')),
+      listen<string>('hotkey', (e) => { const id = idOf(e.payload); if (!capturing && !(holdOf(id) && running)) toggle(id); }),
+      listen<string>('hotkey_up', (e) => { const id = idOf(e.payload); if (holdOf(id) && running && (runningMacro ?? 'clic') === id) invoke('stop'); }),
       listen<[number, number]>('picked', (e) => endPick(e.payload)),
       listen<[number, number]>('step', (e) => (prog = e.payload)),
     ];
@@ -558,7 +567,6 @@
     <div class="pcol">
       <div class="phead"><button class="pillbtn" onclick={() => (prefs = false)}>{tr('← Retour')}</button><h2>{tr('Préférences')}</h2></div>
   <PrefToggle icon="ext" name={tr('Zone de notification')} hint={tr("Fermer la fenêtre la garde en arrière-plan, avec une icône près de l'horloge. Désactivé : fermer quitte l'application.")} checked={tray} onToggle={(v) => (tray = v)} label={tr("Garder l'application dans la zone de notification")} />
-  <PrefToggle icon="mouseL" name={tr('Maintenir pour cliquer')} hint={tr("Le clic ou la macro tourne tant que le raccourci est maintenu, et s'arrête dès qu'il est relâché.")} checked={hold} onToggle={(v) => (hold = v)} label={tr('Cliquer uniquement tant que le raccourci est maintenu')} />
   <PrefToggle icon="clock" name={tr('Lancer au démarrage')} hint={tr("Ouvre l'application, réduite dans la barre des tâches, à l'ouverture de session Windows.")} checked={autostart} onToggle={setAutostart} label={tr("Lancer l'application au démarrage de Windows")} />
   <div class="prow">
     <div class="name ic"><Icon name="pen" size={16} />{tr('Thème')}</div>
@@ -682,6 +690,10 @@
           <div class="row inline">
             <div><div class="name ic"><Icon name="mouseM" size={16} />{tr('Double clic')}</div><div class="hint">{tr('Deux clics à chaque cycle')}</div></div>
             <ToggleSwitch checked={cfg.double} onToggle={(v) => (cfg.double = v)} ariaLabel={tr('Double clic')} disabled={running} />
+          </div>
+          <div class="row inline">
+            <div><div class="name ic"><Icon name="mouseL" size={16} />{tr('Maintenir pour cliquer')}</div><div class="hint">{tr("Le clic ou la macro tourne tant que le raccourci est maintenu, et s'arrête dès qu'il est relâché.")}</div></div>
+            <ToggleSwitch checked={hold} onToggle={(v) => (hold = v)} ariaLabel={tr('Cliquer uniquement tant que le raccourci est maintenu')} />
           </div>
           <div class="row">
             <AppFilter bind:mode={cfg.appMode} bind:apps={cfg.apps} disabled={running} />
@@ -814,6 +826,7 @@
             {/if}
           </div>
           <div class="rep">
+            <label class="chk" title={tr("Tourne tant que la touche de la macro est maintenue, et s'arrête dès qu'elle est relâchée.")}><input type="checkbox" bind:checked={cur.hold} disabled={running} />{tr('Maintenir pour lancer')}</label>
             {#if cur.mode === 'n'}<input class="ainp num" type="number" min="1" aria-label={tr('Nombre de fois')} bind:value={cur.n} disabled={running} />{/if}
             <Segmented label={tr('Répétition')} value={cur.mode} onchange={(v) => (cur.mode = v)}
               options={[{ value: 'once', label: tr('Une fois') }, { value: 'loop', label: tr('En boucle') }, { value: 'n', label: tr('Nombre de fois') }]} />

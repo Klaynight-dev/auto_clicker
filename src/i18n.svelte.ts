@@ -78,7 +78,7 @@ const EN: Record<string, string> = {
   // macros
   'Mes macros': 'My macros', 'Sans nom': 'Unnamed', 'Nouvelle macro': 'New macro',
   'Choisir une application': 'Choose an application',
-  'Rechercher parmi les applications installées': 'Search installed applications', 'Rechercher': 'Search', 'Double-clic : valeur par défaut': 'Double-click: default value', 'Arrière-plan': 'Background', 'Une image derrière l’interface (3 Mo max).': 'An image behind the interface (3 MB max).', 'Choisir…': 'Choose…', 'Retirer': 'Remove', 'Assombrissement': 'Dimming', 'Image trop lourde (3 Mo max).': 'Image too large (3 MB max).', 'Emoji de la macro': 'Macro emoji', 'Rechercher une application': 'Search an application', 'Aucun résultat': 'No results',
+  'Rechercher parmi les applications installées': 'Search installed applications', 'Rechercher': 'Search', 'Maintenir pour lancer': 'Hold to run', "Tourne tant que la touche de la macro est maintenue, et s'arrête dès qu'elle est relâchée.": 'Runs while the macro key is held, and stops as soon as it is released.', 'Double-clic : valeur par défaut': 'Double-click: default value', 'Arrière-plan': 'Background', 'Une image derrière l’interface (3 Mo max).': 'An image behind the interface (3 MB max).', 'Choisir…': 'Choose…', 'Retirer': 'Remove', 'Assombrissement': 'Dimming', 'Image trop lourde (3 Mo max).': 'Image too large (3 MB max).', 'Emoji de la macro': 'Macro emoji', 'Rechercher une application': 'Search an application', 'Aucun résultat': 'No results',
   'Aucune application trouvée. Utilise « Parcourir… ».': 'No application found. Use “Browse…”.',
   'Nom de la macro': 'Macro name', 'Touche': 'Key', 'Supprimer la macro': 'Delete the macro',
   'Attente': 'Wait', 'Texte': 'Text',
