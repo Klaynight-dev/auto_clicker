@@ -375,6 +375,7 @@ html { background: var(--background); }
 .aitem.pick { border: 0; background: none; font: inherit; font-size: 0.85rem; color: var(--on-surface); cursor: pointer; }
 .aitem.pick:hover:not(:disabled) { background: var(--surface-container); }
 .aitem.pick:disabled { opacity: 0.45; cursor: default; }
+.afbody { display: grid; gap: 0.5rem; }
 .aadd { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
 .aadd .ainp { flex: 1; min-width: 8rem; }
 .apick { display: grid; gap: 0.4rem; }

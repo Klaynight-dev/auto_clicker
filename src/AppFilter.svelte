@@ -5,6 +5,8 @@
   import AppList from './AppList.svelte';
   import Icon from './Icon.svelte';
   import { installedApps, exeOf } from './apps';
+  import { slide } from 'svelte/transition';
+  import { cubicOut } from 'svelte/easing';
   import { tr } from './i18n.svelte';
 
   type Mode = 'off' | 'white' | 'black';
@@ -30,6 +32,7 @@
 <Segmented label={tr("Filtre d'applications")} stretch value={mode} onchange={(v) => (mode = v)}
   options={[{ value: 'off', label: tr('Toutes') }, { value: 'white', label: tr('Liste blanche') }, { value: 'black', label: tr('Liste noire') }]} /></div>
 {#if mode !== 'off'}
+<div class="afbody" transition:slide={{ duration: 280, easing: cubicOut }}>
   <div class="hint">{tr(mode === 'white' ? 'Clique seulement quand la fenêtre au premier plan appartient à l’un de ces programmes.' : 'Ne clique jamais quand la fenêtre au premier plan appartient à l’un de ces programmes.')}</div>
   <AppList items={apps.map((a) => ({ name: exeOf(a), path: a }))} onremove={(i) => apps.splice(i, 1)} {disabled} />
   <div class="aadd">
@@ -46,4 +49,5 @@
     <AppList items={detected.map(([n, p]) => ({ name: n, path: p, off: apps.some((x) => exeOf(x) === n) }))} onpick={add}
       empty={tr('Aucun programme avec une fenêtre ouverte.')} searchable {disabled} />
   {/if}
+</div>
 {/if}
