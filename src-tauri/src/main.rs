@@ -4,11 +4,12 @@ mod apps;
 mod clicker;
 mod icon;
 mod picker;
+mod shot;
 
 use base64::{Engine, engine::general_purpose::STANDARD};
 use clicker::Config;
 use global_hotkey::{GlobalHotKeyEvent, GlobalHotKeyManager, HotKeyState, hotkey::{Code, HotKey}};
-use std::sync::{Arc, Mutex, atomic::{AtomicBool, Ordering}};
+use std::sync::{Arc, Mutex, atomic::{AtomicBool, AtomicU8, Ordering}};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::window::Color;
 use tauri::WindowEvent;
@@ -83,6 +84,8 @@ fn on_layout(k: HotKey) -> HotKey {
 /// Mouse buttons used as hotkeys: (button, name the UI gave it). Button numbers are JS `button`: 1 middle, 3 back, 4 forward.
 static MOUSE: Mutex<Vec<(u8, String)>> = Mutex::new(Vec::new());
 static APP: std::sync::OnceLock<AppHandle> = std::sync::OnceLock::new();
+/// Mouse button (0 left, 1 middle, 2 right) whose physical hold runs the clicker ("hold to click" with the mouse); 255 = off.
+static HOLD: AtomicU8 = AtomicU8::new(255);
 
 /// Low-level mouse hook: a bound button fires its hotkey (press and release) and is swallowed, so "back" doesn't navigate.
 /// Events we inject ourselves (the auto clicker) are ignored.
@@ -104,6 +107,18 @@ unsafe extern "system" fn mouse_hook(code: i32, wp: usize, lp: isize) -> isize {
                     return 1;
                 }
             }
+            // Holding the chosen button runs the clicker: not swallowed, the real click still goes through.
+            let hold = match m {
+                WM_LBUTTONDOWN => Some((0u8, true)), WM_LBUTTONUP => Some((0, false)),
+                WM_MBUTTONDOWN => Some((1, true)), WM_MBUTTONUP => Some((1, false)),
+                WM_RBUTTONDOWN => Some((2, true)), WM_RBUTTONUP => Some((2, false)),
+                _ => None,
+            };
+            if let (Some((b, down)), 0) = (hold, ms.flags & LLMHF_INJECTED) {
+                if b == HOLD.load(Ordering::Relaxed) {
+                    if let Some(app) = APP.get() { let _ = app.emit("mouse_hold", down); }
+                }
+            }
         }
         CallNextHookEx(std::ptr::null_mut(), code, wp, lp)
     }
@@ -116,6 +131,11 @@ fn spawn_mouse_hook() {
         let mut msg = std::mem::zeroed();
         while GetMessageW(&mut msg, std::ptr::null_mut(), 0, 0) > 0 {} // the hook only runs while its thread pumps messages
     });
+}
+
+#[tauri::command]
+fn set_hold_mouse(button: Option<u8>) {
+    HOLD.store(button.unwrap_or(255), Ordering::Relaxed);
 }
 
 /// Replaces every global hotkey: `keys` = [(name, "ctrl+KeyA")…]. The UI gets the name back in "hotkey".
@@ -193,6 +213,36 @@ fn pick_click(app: AppHandle, win: WebviewWindow) -> Result<(), String> {
     let hwnd = win.hwnd().map_err(|e| e.to_string())?.0 as isize;
     picker::pick(hwnd, Box::new(move |p| { let _ = app.emit("picked", p); }));
     Ok(())
+}
+
+/// Dim overlay over every monitor with a crosshair cursor: it catches the click, so the app underneath is never touched.
+/// The click's screen position comes back as "picked" [x, y]; Esc or right click sends null. Returns a screenshot taken
+/// without our own window, for the preview of where the click will land.
+#[tauri::command]
+async fn pick_screen(app: AppHandle) -> Result<Option<shot::Shot>, String> {
+    let e = |e: tauri::Error| e.to_string();
+    if let Some(w) = app.get_webview_window("picker") { let _ = w.close(); }
+    let main = app.get_webview_window("main");
+    if let Some(m) = &main { let _ = m.hide(); }
+    std::thread::sleep(std::time::Duration::from_millis(220)); // let the window actually disappear before the capture
+    let shot = shot::take(360);
+    let (x, y, w, h) = shot::bounds();
+    let win = tauri::WebviewWindowBuilder::new(&app, "picker", tauri::WebviewUrl::App("index.html#picker".into()))
+        .decorations(false).transparent(true).shadow(false).resizable(false).always_on_top(true).skip_taskbar(true).visible(false).focused(true)
+        .build().map_err(e)?;
+    win.set_position(PhysicalPosition::new(x, y)).map_err(e)?;
+    win.set_size(tauri::PhysicalSize::new(w as u32, h as u32)).map_err(e)?;
+    if let Some(m) = &main { let _ = m.show(); } // back, under the overlay
+    win.show().map_err(e)?;
+    win.set_focus().map_err(e)?;
+    Ok(shot)
+}
+
+#[tauri::command]
+fn pick_screen_done(ok: bool, app: AppHandle) {
+    let p = if ok { clicker::cursor() } else { None };
+    if let Some(w) = app.get_webview_window("picker") { let _ = w.close(); }
+    let _ = app.emit("picked", p);
 }
 
 /// Native "open file" dialog (programs, shortcuts, any file); None if cancelled.
@@ -305,8 +355,9 @@ async fn list_apps() -> Vec<(String, String)> {
 }
 
 #[tauri::command]
-fn cancel_pick() {
+fn cancel_pick(app: AppHandle) {
     picker::cancel();
+    if let Some(w) = app.get_webview_window("picker") { let _ = w.close(); }
 }
 
 /// Pinned = tiny always-on-top window parked in a work-area corner ("tl", "tr", "bl", "br"); unpinned = back to normal.
@@ -334,7 +385,7 @@ fn main() {
         .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, Some(vec!["--autostart"])))
         .manage(Running::default())
         .manage(InTray(AtomicBool::new(true)))
-        .invoke_handler(tauri::generate_handler![start, stop, cursor, ready, set_hotkeys, pin, pick_click, cancel_pick, pick_app, list_apps, pick_image, resolve_lnk, open_programs, open_docs, app_icon, set_tray, tray_action, autostart_get, autostart_set, load_store, save_store, set_store_dir, pick_dir])
+        .invoke_handler(tauri::generate_handler![start, stop, cursor, ready, set_hotkeys, set_hold_mouse, pin, pick_click, pick_screen, pick_screen_done, cancel_pick, pick_app, list_apps, pick_image, resolve_lnk, open_programs, open_docs, app_icon, set_tray, tray_action, autostart_get, autostart_set, load_store, save_store, set_store_dir, pick_dir])
         .setup(|app| {
             // Native background matching the page, so the window never flashes white while the webview loads.
             if let Some(w) = app.get_webview_window("main") {
