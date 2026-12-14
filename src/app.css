@@ -198,7 +198,7 @@ input { user-select: text; }
 .hkwrap { position: relative; }
 .chev { align-self: stretch; display: grid; place-items: center; width: 3.4rem; margin: -0.8rem -1.6rem -0.8rem 0.4rem; border-radius: 0 999px 999px 0; border-left: 1px solid rgba(255, 255, 255, 0.25); cursor: pointer; transition: background 0.15s; } /* tout le bout droit du bouton ouvre le menu */
 .chev:hover { background: rgba(255, 255, 255, 0.22); }
-.chev svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.2s; }
+.chev svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1); }
 .chev[aria-expanded='true'] svg { transform: rotate(180deg); }
 .hkmenu { position: absolute; right: 0; bottom: calc(100% + 0.6rem); z-index: 5; width: 17rem; display: grid; gap: 0.6rem; padding: 0.9rem; border-radius: 16px; background: var(--surface-container-lowest); border: 1px solid var(--outline-variant); box-shadow: 0 8px 30px rgba(0, 0, 0, 0.22); }
 .hkmenu .hint { font-size: 0.72rem; color: var(--on-surface-variant); }
@@ -315,7 +315,7 @@ input { user-select: text; }
 .mprog { display: grid; gap: 0.4rem; align-content: center; font-size: 0.75rem; color: var(--on-surface-variant); }
 .mprog > div { display: flex; justify-content: space-between; gap: 0.5rem; }
 .bar { display: block; height: 6px; border-radius: 999px; overflow: hidden; background: var(--surface-container); }
-.bar b { display: block; height: 100%; border-radius: 999px; background: var(--primary-color); transition: width 0.2s; }
+.bar b { display: block; height: 100%; border-radius: 999px; background: var(--primary-color); transition: width 0.3s cubic-bezier(0.32, 0.72, 0, 1); }
 
 /* ── Testeur : zone, pastille, tuiles de résultats ── */
 .col:has(> .pad) > .pad { height: auto; } /* la rangée 1fr donne déjà la hauteur ; 100 % + bordure rognait le bas */

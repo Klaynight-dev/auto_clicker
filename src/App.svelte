@@ -543,7 +543,7 @@
         {active ?? tr('Profils')}
       </button>
       {#if pmenu}
-        <div class="pfmenu" transition:fly={{ y: -6, duration: 150, easing: cubicOut }}>
+        <div class="pfmenu" transition:fly={{ y: -6, duration: 220, easing: cubicOut }}>
           <div class="hint">{tr('Un profil garde tes réglages de clic et tes macros.')}</div>
           {#each profiles as p (p.name)}
             <div class="pfrow" class:on={active === p.name}>
@@ -719,7 +719,7 @@
               onchange={(v) => (cfg.repeat = v === 'inf' ? null : 1)}
               options={[{ value: 'inf', label: tr("Jusqu'à l'arrêt") }, { value: 'n', label: tr('Nombre de fois') }]} /></div>
             {#if cfg.repeat !== null}
-              <div transition:slide={{ duration: 200 }}>
+              <div transition:slide={{ duration: 280, easing: cubicOut }}>
                 <FormInput type="number" ariaLabel={tr('Nombre de répétitions')} bind:value={cfg.repeat} disabled={running} />
               </div>
             {/if}
@@ -729,7 +729,7 @@
             <Segmented label={tr('Position')} stretch value={cfg.fixed ? 'fixed' : 'current'} onchange={(v) => (cfg.fixed = v === 'fixed')}
               options={[{ value: 'current', label: tr('Sous le curseur') }, { value: 'fixed', label: tr('Position fixe') }]} /></div>
             {#if cfg.fixed}
-              <div class="where" transition:slide={{ duration: 200 }}>
+              <div class="where" transition:slide={{ duration: 280, easing: cubicOut }}>
                 <div class="screen"><i style="left:{dot.x}%;top:{dot.y}%"></i></div>
                 <div class="wcol">
                   {#if editPos}
@@ -768,7 +768,7 @@
       {#if cur}
       <section class="editor card d1">
         {#if appFor}
-          <div class="appick" transition:fly={{ y: 8, duration: 150, easing: cubicOut }}>
+          <div class="appick" transition:fly={{ y: 8, duration: 220, easing: cubicOut }}>
             <div class="ehead">
               <b class="grow">{tr('Choisir une application')}</b>
               <button class="ibtn" aria-label={tr('Fermer')} onclick={() => (appFor = null)}><Icon name="cross" size={14} /></button>
@@ -795,7 +795,7 @@
 
         <div class="acts">
           {#each cur.steps as a, i (a)}
-            <div class="act" transition:slide={{ duration: 180 }}>
+            <div class="act" transition:slide={{ duration: 280, easing: cubicOut }}>
               <span class="tag" title={tr(ACTS[a.type].label)}><Icon name={ACTS[a.type].icon} size={15} /></span>
               {#if a.type === 'click'}
                 <span class="lbl">{tr('Clic')}</span>
@@ -831,7 +831,7 @@
           <div class="addwrap">
             <button class="dashed pill" aria-expanded={amenu} onclick={() => (amenu = !amenu)} disabled={running}><Icon name="plus" size={15} />{tr('Ajouter une action')}</button>
             {#if amenu}
-              <div class="amenu" transition:fly={{ y: 6, duration: 150, easing: cubicOut }}>
+              <div class="amenu" transition:fly={{ y: 6, duration: 220, easing: cubicOut }}>
                 <button onclick={() => addAct('click')}><Icon name="pin" size={15} />{tr('Clic sur l’écran')}</button>
                 <button onclick={() => addAct('timer')}><Icon name="pin" size={15} />{tr('Point dans 3 s')}</button>
                 <button onclick={() => addAct('wait')}><Icon name="clock" size={15} />{tr('Attente')}</button>
@@ -918,7 +918,7 @@
         {/if}
       </button>
       {#if menu && tab !== 'macro'}
-        <div class="hkmenu" transition:fly={{ y: 6, duration: 150, easing: cubicOut }}>
+        <div class="hkmenu" transition:fly={{ y: 6, duration: 220, easing: cubicOut }}>
           <div class="hint">{hkErr || tr('Touche pour démarrer et arrêter, même en arrière-plan. Chaque macro a la sienne.')}</div>
           <div class="hkrow"><span>{tr('Clic')}</span>{@render keycap('clic', hk.clic)}</div>
         </div>

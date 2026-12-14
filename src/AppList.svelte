@@ -3,6 +3,7 @@
   import AppIcon from './AppIcon.svelte';
   import Icon from './Icon.svelte';
   import { slide } from 'svelte/transition';
+  import { cubicOut } from 'svelte/easing';
   import { tr } from './i18n.svelte';
 
   type Item = { name: string; path: string; off?: boolean };
@@ -18,7 +19,7 @@
   const shown = $derived(searchable ? items.filter((i) => i.name.toLowerCase().includes(query.trim().toLowerCase())) : items);
 </script>
 
-<div class="apick" transition:slide={{ duration: 180 }}>
+<div class="apick" transition:slide={{ duration: 280, easing: cubicOut }}>
   {#if searchable}<input class="ainp asrch" placeholder={tr('Rechercher une application')} aria-label={tr('Rechercher')} bind:value={query} />{/if}
   <div class="applist">
   {#each shown as it, i (it.path)}
