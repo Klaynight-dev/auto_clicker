@@ -706,7 +706,7 @@
             <ToggleSwitch checked={cfg.double} onToggle={(v) => (cfg.double = v)} ariaLabel={tr('Double clic')} disabled={running} />
           </div>
           <div class="row inline">
-            <div><div class="name ic"><Icon name="mouseL" size={16} />{tr('Maintenir pour cliquer')}</div><div class="hint">{tr("Le clic ou la macro tourne tant que le raccourci est maintenu, et s'arrête dès qu'il est relâché.")}</div></div>
+            <div><div class="name ic"><Icon name="mouseL" size={16} />{tr('Maintenir pour cliquer')}</div><div class="hint">{tr("Le clic tourne tant que le raccourci est enfoncé et s'arrête dès que tu le relâches.")}</div></div>
             <ToggleSwitch checked={hold} onToggle={(v) => (hold = v)} ariaLabel={tr('Cliquer uniquement tant que le raccourci est maintenu')} />
           </div>
           <div class="row">
@@ -927,7 +927,7 @@
 </div>
 {/if}
 
-<Modal bind:open={newsOpen} title={tr("Nouveautés")} size="sm">
+<Modal bind:open={newsOpen} title={tr("Nouveautés")} size="md">
   {#each news as n (n.v)}
     <section class="news">
       <h3>{tr('Version {0}', n.v)}<small>{n.date}</small></h3>

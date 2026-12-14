@@ -327,7 +327,7 @@ input { user-select: text; }
 .stats div { display: grid; gap: 0.05rem; padding: 0.5rem 1rem; border-radius: 16px; background: var(--surface-container-lowest); border: 1px solid var(--outline-variant); }
 .stats span { font-size: 0.75rem; color: var(--on-surface-variant); }
 .stats b { font-size: 1.5rem; font-weight: 600; letter-spacing: -0.02em; }
-.stats b small { font-size: 0.75rem; font-weight: 400; color: var(--on-surface-variant); }
+.stats b small { margin-left: 0.3em; font-size: 0.75rem; font-weight: 400; color: var(--on-surface-variant); }
 
 /* Choix d'une application : couvre l'éditeur, la liste défile à l'intérieur */
 .editor { position: relative; }
@@ -357,7 +357,7 @@ input { user-select: text; }
 .news h3 { margin: 0 0 0.4rem; font-size: 0.95rem; } .news h3 small { margin-left: 0.5rem; font-weight: 400; font-size: 0.72rem; color: var(--on-surface-variant); }
 .news ul { margin: 0 0 1.1rem; padding: 0; list-style: none; display: grid; gap: 0.4rem; font-size: 0.85rem; }
 .news li { display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.55rem 0.7rem; border-radius: 10px; background: var(--surface-container-low); border: 1px solid var(--outline-variant, transparent); line-height: 1.35; }
-.news .tag { flex: none; min-width: 4.6rem; text-align: center; padding: 0.1rem 0.5rem; border-radius: 999px; font-size: 0.68rem; font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase; }
+.news .tag { display: inline-block; flex: none; width: auto; height: auto; min-width: 0; text-align: center; padding: 0.15rem 0.5rem; margin-top: 0.05rem; border-radius: 999px; font-size: 0.68rem; font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase; }
 .news .tag.new { background: var(--primary-container-color); color: var(--primary-color); }
 .news .tag.fix { background: color-mix(in srgb, var(--error-color) 16%, transparent); color: var(--error-color); }
 .news .tag.site { background: var(--surface-container-highest); color: var(--on-surface-variant); }

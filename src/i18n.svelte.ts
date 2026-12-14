@@ -36,7 +36,7 @@ const EN: Record<string, string> = {
   "Fermer la fenêtre la garde en arrière-plan, avec une icône près de l'horloge. Désactivé : fermer quitte l'application.": 'Closing the window keeps it running in the background, with an icon near the clock. Off: closing quits the app.',
   "Garder l'application dans la zone de notification": 'Keep the app in the notification area',
   'Maintenir pour cliquer': 'Hold to click',
-  "Le clic ou la macro tourne tant que le raccourci est maintenu, et s'arrête dès qu'il est relâché.": 'The click or macro runs while the shortcut is held, and stops as soon as it is released.',
+  "Le clic tourne tant que le raccourci est enfoncé et s'arrête dès que tu le relâches.": 'The click runs while you hold the shortcut and stops when you release it.',
   'Cliquer uniquement tant que le raccourci est maintenu': 'Click only while the shortcut is held',
   'Lancer au démarrage': 'Launch at startup',
   "Ouvre l'application, réduite dans la barre des tâches, à l'ouverture de session Windows.": 'Opens the app, minimized to the taskbar, when you sign in to Windows.',
