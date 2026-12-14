@@ -2,13 +2,13 @@
   import { Papicon } from '@kotbo/ui';
   let { kind }: { kind: 'interval' | 'position' | 'human' | 'hotkey' } = $props();
 
-  let clicks = $state(0), bars = $state(Array.from({ length: 28 }, () => 40 + Math.random() * 50));
+  let rate = $state(40), clicks = $state(0), bars = $state(Array.from({ length: 28 }, () => 40 + Math.random() * 50));
   let spot = $state(0), on = $state(false), key = $state(false), ripple = $state(0);
   const spots = [[22, 30], [68, 24], [48, 66], [78, 72]];
 
   $effect(() => {
     const t: ReturnType<typeof setInterval>[] = [];
-    if (kind === 'interval') t.push(setInterval(() => { clicks++; ripple++; }, 1200));
+    if (kind === 'interval') t.push(setInterval(() => { clicks++; ripple++; }, 600), setInterval(() => { rate = 20 + ((rate + 23) % 60); }, 1800));
     if (kind === 'position') t.push(setInterval(() => { spot = (spot + 1) % spots.length; setTimeout(() => ripple++, 800); }, 1800));
     if (kind === 'human') t.push(setInterval(() => { bars = [...bars.slice(1), 30 + Math.random() * 65]; }, 380));
     if (kind === 'hotkey') t.push(setInterval(() => {
@@ -20,13 +20,10 @@
 
 <div class="frame glass-solid">
   {#if kind === 'interval'}
-    <div class="digits">
-      {#each [['0', 'h'], ['0', 'min'], ['1', 's'], ['200', 'ms']] as [v, u]}
-        <div class="digit"><b>{v}</b><span>{u}</span></div>
-      {/each}
-    </div>
-    <div class="track"><i class="sweep"></i></div>
-    <p class="meta">Un clic toutes les 1,2 s <span class="pill-count">{clicks} clics</span></p>
+    <div class="big"><b>7,5</b><span>clics par seconde</span></div>
+    <div class="rule"><i style="width:{rate}%"></i><u style="left:{rate}%"></u></div>
+    <div class="ticks">{#each Array.from({ length: 24 }, (_, k) => k) as k}<i class:hot={k > 24 - 1 - Math.min(23, clicks % 24)} style="height:{50 + ((k * 37) % 40)}%"></i>{/each}</div>
+    <p class="meta">Un clic toutes les 133 ms <span class="pill-count">{clicks} clics</span></p>
     {#key ripple}<span class="ring" style="left:50%;top:78%"></span>{/key}
   {:else if kind === 'position'}
     <div class="screen">
@@ -50,13 +47,15 @@
 
 <style>
   .frame { position: relative; min-height: 360px; border-radius: 32px; padding: 1.5rem; display: flex; flex-direction: column; justify-content: center; gap: 1.25rem; overflow: hidden; }
-  .digits { display: grid; grid-template-columns: repeat(4, 1fr); gap: .6rem; }
-  .digit { background: var(--color-surface-container); border-radius: 18px; padding: 1rem .5rem; text-align: center; }
-  .digit b { display: block; font: 700 clamp(1.6rem, 4vw, 2.4rem)/1 var(--font-display); font-variant-numeric: tabular-nums; }
-  .digit span { font-size: .8rem; color: var(--color-on-surface-variant); }
-  .track { height: 8px; border-radius: 99px; background: var(--color-surface-container-high); overflow: hidden; }
-  .sweep { display: block; height: 100%; background: var(--color-primary); border-radius: 99px; animation: sweep 1.2s linear infinite; transform-origin: left; }
-  @keyframes sweep { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  .big { display: flex; align-items: baseline; gap: .6rem; }
+  .big b { font: 700 clamp(3rem, 8vw, 4.5rem)/1 var(--font-display); font-variant-numeric: tabular-nums; }
+  .big span { color: var(--color-on-surface-variant); }
+  .rule { position: relative; height: 8px; border-radius: 99px; background: var(--color-surface-container-high); }
+  .rule i { display: block; height: 100%; border-radius: 99px; background: var(--color-primary); transition: width .6s cubic-bezier(.3,0,.2,1); }
+  .rule u { position: absolute; top: 50%; width: 22px; height: 22px; margin: -11px; border-radius: 50%; background: var(--color-surface-container-lowest); border: 2px solid var(--color-primary); transition: left .6s cubic-bezier(.3,0,.2,1); }
+  .ticks { height: 56px; display: flex; align-items: flex-end; gap: 5px; padding: .6rem; border-radius: 16px; background: var(--color-surface-container); }
+  .ticks i { flex: 1; border-radius: 2px; background: var(--color-outline-variant); transition: background .3s; }
+  .ticks i.hot { background: var(--color-primary); }
   .meta { display: flex; align-items: center; gap: .5rem; margin: 0; color: var(--color-on-surface-variant); font-size: .95rem; }
   .mono { font-variant-numeric: tabular-nums; white-space: pre; }
   .pill-count { margin-left: auto; display: inline-flex; align-items: center; gap: .35rem; background: var(--color-surface-container); color: var(--color-on-surface); padding: .35rem .8rem; border-radius: 99px; font-weight: 600; font-size: .85rem; font-variant-numeric: tabular-nums; }

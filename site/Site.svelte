@@ -22,7 +22,7 @@
 
   let docOpen = $state<number | null>(0);
   const docs = [
-    ['⏱️', 'Régler l’intervalle', 'Indique heures, minutes, secondes et millisecondes entre deux clics. Choisis le bouton (gauche, milieu, droit), simple ou double clic, puis une répétition infinie ou un nombre de fois défini.'],
+    ['⏱️', 'Régler l’intervalle', 'Tire la règle de 1 à 100 clics par seconde, ou indique l’intervalle précis. Choisis le bouton (gauche, milieu, droit), simple ou double clic, puis une répétition infinie ou un nombre de fois défini.'],
     ['⌨️', 'Démarrer et arrêter', 'Les raccourcis fonctionnent même quand la fenêtre est en arrière-plan : <b>F1</b> lance ou arrête les clics, <b>F2</b> la macro par défaut. Tu peux les modifier près du bouton Démarrer.'],
     ['🎯', 'Choisir où cliquer', 'Par défaut, le clic part de la position actuelle du curseur. Pour une position fixe, utilise « Capturer » puis clique à l’endroit voulu sur l’écran.'],
     ['🧑', 'Humanisation', 'Varie l’intervalle, décale légèrement la position et ajoute des pauses aléatoires pour que les clics ressemblent à ceux d’une vraie personne.'],

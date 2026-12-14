@@ -4,16 +4,16 @@
   import { onMount } from 'svelte';
 
   const tabs = [
-    { id: 'interval', icon: 'timer', label: 'Intervalle', title: 'Règle le rythme au millième près',
-      lead: 'De la milliseconde à l’heure, avec le bouton et le nombre de clics que tu veux.',
-      items: [['timer', 'Heures, minutes, secondes, millisecondes', 'Quatre champs, aucune conversion à faire de tête.'],
+    { id: 'interval', icon: 'timer', label: 'Cadence', title: 'Tire la règle, vois les clics',
+      lead: 'De 1 à 100 clics par seconde, avec un aperçu des deux dernières secondes, et le bouton que tu veux.',
+      items: [['timer', 'Une règle et quatre préréglages', 'Lent, Normal, Rapide, Turbo, ou l’intervalle précis en heures, minutes, secondes et millisecondes.'],
         ['person', 'Gauche, milieu ou droit', 'Le bouton de ton choix, en simple ou en double clic.'],
         ['history', 'Jusqu’à l’arrêt ou n fois', 'Il s’arrête tout seul après le nombre de clics demandé.']] },
     { id: 'position', icon: 'link', label: 'Position', title: 'Clique là où tu veux',
       lead: 'Sous le curseur, ou sur des coordonnées précises de l’écran.',
       items: [['link', 'Position actuelle', 'Il clique là où ta souris se trouve au moment du clic.'],
         ['settings', 'Coordonnées fixes', 'X et Y saisis à la main, ou capturés en un clic.'],
-        ['visibility', 'Capture en direct', 'Place la souris, appuie sur Capturer, c’est enregistré.']] },
+        ['visibility', 'Voile de capture', 'L’écran se voile, tu cliques où tu veux, une vignette montre l’endroit retenu.']] },
     { id: 'human', icon: 'person', label: 'Humanisation', title: 'Jamais deux clics identiques',
       lead: 'Un rythme parfait se repère. Un rythme qui respire, beaucoup moins.',
       items: [['timer', 'Intervalle variable', 'Jusqu’à 60 % d’écart autour de ton réglage.'],
