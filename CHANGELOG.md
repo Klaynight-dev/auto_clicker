@@ -8,6 +8,9 @@ Une section par version, la plus récente en premier : `## x.y.z · AAAA-MM-JJ`,
 - « Maintenir pour cliquer » se règle désormais séparément pour le clic et pour chaque macro (case « Maintenir pour lancer » dans la macro).
 - Pendant le choix d'un raccourci, une touche déjà utilisée (F1 par exemple) peut être réaffectée sans être interceptée.
 - Filtre par application, interface bilingue français/anglais et image de fond personnalisée.
+- Correction : la croix des fenêtres s'affiche à nouveau dans la version installée.
+- Correction : une touche déjà utilisée comme raccourci (F1 par exemple) n'est plus avalée quand on veut la réaffecter.
+- Correction : le raccourci « maintenir » n'arrête plus une autre macro que celle qu'on vient de relâcher.
 
 ## 0.2.4 · 2026-12-10
 - Les préférences s'ouvrent maintenant dans une page pleine fenêtre, plus dans une petite fenêtre.
