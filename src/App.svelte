@@ -379,6 +379,8 @@
   const heroUnit = $derived(tr(totalMs <= 0 ? 'clics en continu' : rate >= 1 ? 'clics par seconde' : 'entre deux clics'));
 
   let tab = $state<'clic' | 'macro' | 'test'>('clic');
+  const TABS = ['clic', 'macro', 'test'];
+  function go(t: typeof tab) { tab = t; prefs = false; }
   const target = $derived(tab === 'macro' ? cur?.id : 'clic'); // ce que démarre le gros bouton
   const runName = $derived(macros.find((m) => m.id === runningMacro)?.name);
 
@@ -531,9 +533,9 @@
     <h1>Auto Clicker</h1>
     <div class="tabs" role="tablist" aria-label="Sections" style="--i:{['clic', 'macro', 'test'].indexOf(tab)}">
       <i class="thumb"></i>
-      <button role="tab" aria-selected={tab === 'clic'} onclick={() => { tab = 'clic'; prefs = false; }}>{tr('Clic')}</button>
-      <button role="tab" aria-selected={tab === 'macro'} onclick={() => { tab = 'macro'; prefs = false; }}>Macro</button>
-      <button role="tab" aria-selected={tab === 'test'} onclick={() => { tab = 'test'; prefs = false; }}>{tr('Testeur')}</button>
+      <button role="tab" aria-selected={tab === 'clic'} onclick={() => go('clic')}>{tr('Clic')}</button>
+      <button role="tab" aria-selected={tab === 'macro'} onclick={() => go('macro')}>Macro</button>
+      <button role="tab" aria-selected={tab === 'test'} onclick={() => go('test')}>{tr('Testeur')}</button>
     </div>
     <div class="grow" data-tauri-drag-region></div>
     <div class="pfwrap">
@@ -577,7 +579,7 @@
   </header>
 
   {#if prefs}
-  <main class="page prefspage" in:fly={{ y: 10, duration: 220, easing: cubicOut }}>
+  <main class="page prefspage">
     <div class="pcol">
       <div class="phead"><button class="pillbtn" onclick={() => (prefs = false)}>{tr('← Retour')}</button><h2>{tr('Préférences')}</h2></div>
   <PrefToggle icon="ext" name={tr('Zone de notification')} hint={tr("Fermer la fenêtre la garde en arrière-plan, avec une icône près de l'horloge. Désactivé : fermer quitte l'application.")} checked={tray} onToggle={(v) => (tray = v)} label={tr("Garder l'application dans la zone de notification")} />
@@ -630,9 +632,8 @@
     </div>
   </main>
   {:else}
-  {#key tab}
-  <main class="page" class:rail={tab === 'macro'} in:fly={{ y: 10, duration: 220, easing: cubicOut }}>
-    {#if tab === 'clic'}
+  <div class="viewport"><div class="track" style="--i:{TABS.indexOf(tab)}">
+  <main class="page" inert={tab !== 'clic'}>
       <section class="col">
         <div class="panel card d0">
           <div class="big">
@@ -749,7 +750,8 @@
           </div>
         </SectionCard>
       </section>
-    {:else if tab === 'macro'}
+  </main>
+  <main class="page rail" inert={tab !== 'macro'}>
       <section class="mlist card d0" aria-label={tr('Mes macros')}>
         <b class="ic"><Icon name="code" size={16} />{tr('Mes macros')}</b>
         {#each macros as m (m.id)}
@@ -848,7 +850,8 @@
         </div>
       </section>
       {/if}
-    {:else}
+  </main>
+  <main class="page" inert={tab !== 'test'}>
       <section class="col">
         <div class="pad card d0" role="button" tabindex="-1" aria-label={tr('Zone de test des clics')}
           onpointerdown={hit} oncontextmenu={(e) => e.preventDefault()} class:live={running}>
@@ -894,9 +897,8 @@
           <div><span>{tr('Plus long')}</span><b class="tnum">{st ? Math.round(st.max) : '–'}<small> ms</small></b></div>
         </div>
       </section>
-    {/if}
   </main>
-  {/key}
+  </div></div>
 
   <footer class="dock">
     <span class="sum tnum">
