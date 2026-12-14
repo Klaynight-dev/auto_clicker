@@ -2,10 +2,12 @@
 
 mod apps;
 mod clicker;
+mod icon;
 mod picker;
 
+use base64::{Engine, engine::general_purpose::STANDARD};
 use clicker::Config;
-use global_hotkey::{GlobalHotKeyEvent, GlobalHotKeyManager, HotKeyState, hotkey::HotKey};
+use global_hotkey::{GlobalHotKeyEvent, GlobalHotKeyManager, HotKeyState, hotkey::{Code, HotKey}};
 use std::sync::{Arc, Mutex, atomic::{AtomicBool, Ordering}};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::window::Color;
@@ -62,6 +64,22 @@ struct Hotkeys {
     bound: Arc<Mutex<Vec<(HotKey, String)>>>, // hotkey → name the UI gave it ("clic", "macro")
 }
 
+#[link(name = "user32")]
+unsafe extern "system" { fn MapVirtualKeyW(code: u32, map_type: u32) -> u32; }
+
+/// Global hotkeys register a US-layout virtual key, but the UI gives the physical key (JS `code`): on AZERTY the key
+/// at the US "Quote" position is another VK. Picks the code whose US VK is the one this layout puts at that position.
+fn on_layout(k: HotKey) -> HotKey {
+    const OEM: [(Code, u32, u32); 12] = [
+        (Code::Semicolon, 0x27, 0xBA), (Code::Equal, 0x0D, 0xBB), (Code::Comma, 0x33, 0xBC), (Code::Minus, 0x0C, 0xBD),
+        (Code::Period, 0x34, 0xBE), (Code::Slash, 0x35, 0xBF), (Code::Backquote, 0x29, 0xC0), (Code::BracketLeft, 0x1A, 0xDB),
+        (Code::Backslash, 0x2B, 0xDC), (Code::BracketRight, 0x1B, 0xDD), (Code::Quote, 0x28, 0xDE), (Code::IntlBackslash, 0x56, 0xE2),
+    ];
+    let Some(&(_, scan, _)) = OEM.iter().find(|o| o.0 == k.key) else { return k };
+    let vk = unsafe { MapVirtualKeyW(scan, 3) }; // MAPVK_VSC_TO_VK_EX
+    OEM.iter().find(|o| o.2 == vk).map_or(k, |o| HotKey::new(Some(k.mods), o.0))
+}
+
 /// Replaces every global hotkey: `keys` = [(name, "ctrl+KeyA")…]. The UI gets the name back in "hotkey".
 #[tauri::command]
 fn set_hotkeys(keys: Vec<(String, String)>, hk: State<Hotkeys>) -> Result<(), String> {
@@ -72,7 +90,8 @@ fn set_hotkeys(keys: Vec<(String, String)>, hk: State<Hotkeys>) -> Result<(), St
     }
     let mut err = None;
     for (name, key) in keys {
-        let r = key.parse::<HotKey>().map_err(|e| e.to_string()).and_then(|k| {
+        let r = key.parse::<HotKey>().map(on_layout).map_err(|e| e.to_string()).and_then(|k| {
+            if bound.iter().any(|(b, _)| *b == k) { return Err(format!("{key} : déjà utilisée par une autre action")); }
             mgr.0.register(k).map_err(|e| format!("{key} : {e}"))?;
             bound.push((k, name));
             Ok(())
@@ -194,6 +213,42 @@ async fn pick_dir(win: WebviewWindow) -> Option<String> {
 }
 
 /// Installed programs found in the Start Menu: [(name, path)].
+/// PNG data URL of the icon of a program, shortcut or file.
+#[tauri::command]
+async fn app_icon(path: String) -> Option<String> {
+    icon::of(&path)
+}
+
+/// Image de fond choisie par l'utilisateur, renvoyée en data URL (3 Mo max : elle est copiée dans le fichier de préférences).
+#[tauri::command]
+async fn pick_image(win: WebviewWindow) -> Result<Option<String>, String> {
+    let Some(f) = rfd::AsyncFileDialog::new().set_parent(&win).set_title("Choisir une image")
+        .add_filter("Images", &["png", "jpg", "jpeg", "webp", "gif"]).pick_file().await else { return Ok(None) };
+    let bytes = std::fs::read(f.path()).map_err(|e| e.to_string())?;
+    if bytes.len() > 3_000_000 { return Err("too_big".into()); }
+    let ext = f.path().extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
+    let mime = match ext.as_str() { "png" => "image/png", "webp" => "image/webp", "gif" => "image/gif", _ => "image/jpeg" };
+    Ok(Some(format!("data:{mime};base64,{}", STANDARD.encode(bytes))))
+}
+
+/// Programs showing a window right now: [(exe name, path)].
+#[tauri::command]
+async fn open_programs() -> Vec<(String, String)> {
+    clicker::open_programs()
+}
+
+/// Program a Start Menu shortcut points to (the filter compares exe names, not shortcut names). None if it has no file target.
+#[tauri::command]
+async fn resolve_lnk(path: String) -> Option<String> {
+    use std::os::windows::process::CommandExt;
+    let out = std::process::Command::new("powershell")
+        .args(["-NoProfile", "-NonInteractive", "-Command", "(New-Object -ComObject WScript.Shell).CreateShortcut($args[0]).TargetPath", &path])
+        .creation_flags(0x0800_0000) // CREATE_NO_WINDOW
+        .output().ok()?;
+    let t = String::from_utf8_lossy(&out.stdout).trim().to_string();
+    t.to_lowercase().ends_with(".exe").then_some(t)
+}
+
 #[tauri::command]
 async fn list_apps() -> Vec<(String, String)> {
     apps::installed()
@@ -229,7 +284,7 @@ fn main() {
         .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, Some(vec!["--autostart"])))
         .manage(Running::default())
         .manage(InTray(AtomicBool::new(true)))
-        .invoke_handler(tauri::generate_handler![start, stop, cursor, ready, set_hotkeys, pin, pick_click, cancel_pick, pick_app, list_apps, set_tray, tray_action, autostart_get, autostart_set, load_store, save_store, set_store_dir, pick_dir])
+        .invoke_handler(tauri::generate_handler![start, stop, cursor, ready, set_hotkeys, pin, pick_click, cancel_pick, pick_app, list_apps, pick_image, resolve_lnk, open_programs, app_icon, set_tray, tray_action, autostart_get, autostart_set, load_store, save_store, set_store_dir, pick_dir])
         .setup(|app| {
             // Native background matching the page, so the window never flashes white while the webview loads.
             if let Some(w) = app.get_webview_window("main") {
@@ -245,10 +300,10 @@ fn main() {
             let handle = app.handle().clone();
             std::thread::spawn(move || {
                 for e in GlobalHotKeyEvent::receiver() {
-                    if e.state != HotKeyState::Pressed { continue; }
+                    let event = if e.state == HotKeyState::Pressed { "hotkey" } else { "hotkey_up" };
                     let name = bound.lock().unwrap().iter().find(|(k, _)| k.id() == e.id).map(|(_, n)| n.clone());
                     if let Some(n) = name {
-                        let _ = handle.emit("hotkey", n);
+                        let _ = handle.emit(event, n);
                     }
                 }
             });

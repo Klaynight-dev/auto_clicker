@@ -12,6 +12,11 @@
   import { fly, slide } from 'svelte/transition';
   import { cubicOut } from 'svelte/easing';
   import icon from '../app-icon.svg';
+  import AppFilter from './AppFilter.svelte';
+  import PrefToggle from './PrefToggle.svelte';
+  import AppIcon from './AppIcon.svelte';
+  import { installedApps } from './apps';
+  import { L, tr, isEn } from './i18n.svelte';
 
   let cfg = $state({
     hours: 0, mins: 0, secs: 0, millis: 133,
@@ -19,6 +24,7 @@
     repeat: null as number | null,
     fixed: false, x: 0, y: 0,
     intervalJitter: 20, posJitter: 2, pauses: true,
+    appMode: 'off' as 'off' | 'white' | 'black', apps: [] as string[], // clique seulement dans (white) / jamais dans (black) ces programmes
   });
   let running = $state(false);
 
@@ -29,12 +35,12 @@
     | { type: 'text'; text: string; enter: boolean }
     | { type: 'key'; combo: string }
     | { type: 'launch'; path: string };
-  type Macro = { id: string; name: string; key: string; mode: 'once' | 'loop' | 'n'; n: number; steps: Act[] };
+  type Macro = { id: string; emoji?: string; name: string; key: string; mode: 'once' | 'loop' | 'n'; n: number; steps: Act[] };
   const uid = () => Math.random().toString(36).slice(2, 8);
   // Anciennes étapes {x, y, button, delay} → un clic suivi d'une attente.
   const legacy = (steps: any[] = []): Act[] =>
     steps.flatMap((s) => ('type' in s ? [s] : [{ type: 'click', x: s.x, y: s.y, button: s.button } as Act, { type: 'wait', ms: s.delay } as Act]));
-  const newMacro = (name: string, key = '', steps: Act[] = []): Macro => ({ id: uid(), name, key, mode: 'once', n: 5, steps });
+  const newMacro = (name: string, key = '', steps: Act[] = []): Macro => ({ id: uid(), emoji: '', name, key, mode: 'once', n: 5, steps });
 
   const saved = JSON.parse(localStorage.getItem('ac') ?? '{}');
   const first: Macro[] = saved.macros ?? [newMacro('Macro 1', saved.hk?.macro ?? '', legacy(saved.steps))];
@@ -63,11 +69,40 @@
   let pname = $state('');
   // Préférences : fermer la fenêtre la garde-t-elle dans la zone de notification (icône + menu), ou quitte-t-elle l'appli ?
   let tray = $state<boolean>(saved.tray ?? true);
+  L.pref = saved.lang ?? L.pref;
+  let bg = $state<string>(saved.bg ?? ''); // image de fond (data URL)
+  let bgDim = $state<number>(saved.bgDim ?? 55); // % d'assombrissement par-dessus
+  let bgErr = $state('');
+  $effect(() => {
+    const el = document.documentElement;
+    el.classList.toggle('hasbg', !!bg);
+    el.style.setProperty('--bg-img', bg ? `url("${bg}")` : 'none');
+    el.style.setProperty('--bg-dim', String(bgDim));
+  });
+  async function chooseBg() {
+    bgErr = '';
+    try { const d = await invoke<string | null>('pick_image'); if (d) bg = d; } catch { bgErr = tr('Image trop lourde (3 Mo max).'); }
+  }
+  let hold = $state<boolean>(saved.hold ?? false); // raccourci maintenu = clique, relâché = s'arrête
   let prefs = $state(false);
   $effect(() => { invoke('set_tray', { on: tray }); });
   // Thème : Auto suit Windows ; Clair/Sombre forcent la palette (data-theme, lu par app.css).
   let theme = $state<'auto' | 'light' | 'dark'>(saved.theme ?? 'auto');
-  $effect(() => { if (theme === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = theme; });
+  // Les classes .light/.dark sont celles que la lib Kotbo UI lit : sans elles, Windows en sombre + thème Clair = fond sombre, cartes claires.
+  $effect(() => {
+    const el = document.documentElement;
+    if (theme === 'auto') delete el.dataset.theme; else el.dataset.theme = theme;
+    const mq = matchMedia('(prefers-color-scheme: dark)');
+    // En Auto, .dark suit Windows pour que les règles sombres de la lib (boutons tonal, segmented) s'appliquent aussi.
+    const sync = () => {
+      const dark = theme === 'dark' || (theme === 'auto' && mq.matches);
+      el.classList.toggle('dark', dark);
+      el.classList.toggle('light', !dark);
+    };
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  });
   // Lancement avec Windows : la source de vérité est le système, pas le fichier de préférences.
   // Nouveautés : à la première ouverture d'une nouvelle version, on liste ce qui a changé depuis la dernière version vue.
   let seen = $state<string | undefined>(saved.seen);
@@ -85,8 +120,8 @@
   invoke<boolean>('autostart_get').then((v) => (autostart = v)).catch(() => {});
   const setAutostart = (v: boolean) => { autostart = v; invoke('autostart_set', { on: v }).catch(() => (autostart = !v)); };
   $effect(() => {
-    const json = JSON.stringify({ macros, sel, hk, corner, profiles, active, tray, theme, seen });
-    localStorage.setItem('ac', json); // copie de secours si le fichier est inaccessible
+    const json = JSON.stringify({ macros, sel, hk, corner, profiles, active, tray, hold, theme, seen, bg, bgDim, lang: L.pref });
+    try { localStorage.setItem('ac', json); } catch { /* image trop grosse pour le localStorage : le fichier de préférences suffit */ } // copie de secours si le fichier est inaccessible
     invoke('save_store', { data: json }).catch(() => {});
   });
   // Où sont rangés profils, macros et préférences (fichier JSON).
@@ -120,7 +155,7 @@
   const msOf = (c: typeof cfg) => ((c.hours * 60 + c.mins) * 60 + c.secs) * 1000 + c.millis;
   const profSub = (p: Profile) => {
     const ms = msOf(p.cfg), r = ms > 0 ? (p.cfg.double ? 2000 : 1000) / ms : 0;
-    return `${r >= 1 ? fr(r) + ' clics/s' : ms + ' ms'} · ${p.macros.length} macro${p.macros.length > 1 ? 's' : ''}`;
+    return `${r >= 1 ? fr(r) + ' ' + tr('clics/s') : ms + ' ms'} · ${p.macros.length} macro${p.macros.length > 1 ? 's' : ''}`;
   };
   const ORDER = ['tr', 'br', 'bl', 'tl'];
   const nextCorner = $derived(ORDER[(ORDER.indexOf(corner) + 1) % 4] as 'tr' | 'br' | 'bl' | 'tl');
@@ -131,7 +166,7 @@
     invoke('pin', { on, corner: c });
   };
 
-  const fr = (n: number) => String(+n.toFixed(1)).replace('.', ',');
+  const fr = (n: number) => String(+n.toFixed(1)).replace('.', isEn() ? '.' : ',');
   const repeatOf = (m: Macro) => (m.mode === 'once' ? 1 : m.mode === 'loop' ? null : Math.max(1, m.n || 1));
   // Une seule exécution à la fois : « clic » ou l'id d'une macro.
   const toggle = (target: string = 'clic') => {
@@ -148,7 +183,7 @@
   };
   const MOUSE = ['Clic gauche', 'Clic milieu', 'Clic droit', 'Souris 4', 'Souris 5']; // numéros de `button` des événements souris
   const keyName = (k: string) =>
-    k ? k.split('+').map((t) => (/^Mouse\d$/.test(t) ? MOUSE[+t[5]] : t.replace(/Key|Digit/, '').replace(/^(ctrl|alt|shift)$/, (m) => m[0].toUpperCase() + m.slice(1)))).join('+') : '—';
+    k ? k.split('+').map((p) => (/^Mouse\d$/.test(p) ? tr(MOUSE[+p[5]]) : p.replace(/Key|Digit/, '').replace(/^(ctrl|alt|shift)$/, (m) => m[0].toUpperCase() + m.slice(1)))).join('+') : '—';
   const keyList = $derived<[string, string][]>([['clic', hk.clic], ...macros.filter((m) => m.key).map((m) => ['m:' + m.id, m.key] as [string, string])]);
   $effect(() => {
     invoke('set_hotkeys', { keys: keyList }).then(() => (hkErr = ''), (e) => (hkErr = String(e)));
@@ -230,7 +265,7 @@
   async function openApps(a: Act) {
     appFor = a;
     appQuery = '';
-    apps ??= await invoke<[string, string][]>('list_apps');
+    apps ??= await installedApps();
   }
   function chooseApp(path: string) {
     if (appFor?.type === 'launch') appFor.path = path;
@@ -271,11 +306,11 @@
   // Ce que le réglage change concrètement, avec les chiffres de l'intervalle choisi.
   const humanNote = $derived.by(() => {
     const j = cfg.intervalJitter / 100, ms = (v: number) => `${Math.round(v)} ms`;
-    if (!cfg.intervalJitter && !cfg.posJitter) return `Aucune variation : chaque clic tombe pile toutes les ${readout}.`;
+    if (!cfg.intervalJitter && !cfg.posJitter) return tr('Aucune variation : chaque clic tombe pile toutes les {0}.', readout);
     return [
-      cfg.intervalJitter ? `Chaque clic arrive après ${ms(totalMs * (1 - j))} à ${ms(totalMs * (1 + j))} au lieu de ${readout} fixes.` : '',
-      cfg.fixed && cfg.posJitter ? `Le point visé bouge d'environ ± ${cfg.posJitter} px.` : '',
-      cfg.pauses && totalMs >= 200 ? 'De courtes pauses se glissent de temps en temps.' : '',
+      cfg.intervalJitter ? tr('Chaque clic arrive après {0} à {1} au lieu de {2} fixes.', ms(totalMs * (1 - j)), ms(totalMs * (1 + j)), readout) : '',
+      cfg.fixed && cfg.posJitter ? tr("Le point visé bouge d'environ ± {0} px.", cfg.posJitter) : '',
+      cfg.pauses && totalMs >= 200 ? tr('De courtes pauses se glissent de temps en temps.') : '',
     ].filter(Boolean).join(' ');
   });
   // Fermer le réglage précis : on retombe sur le préréglage le plus proche des valeurs saisies.
@@ -310,15 +345,15 @@
   });
   const rate = $derived(totalMs > 0 ? (cfg.double ? 2000 : 1000) / totalMs : 0);
   const rateLabel = $derived(
-    totalMs <= 0 ? 'Intervalle nul : clics en continu'
-      : rate >= 1 ? `${fr(rate)} clics/s`
-      : `1 clic toutes les ${readout}`);
+    totalMs <= 0 ? tr('Intervalle nul : clics en continu')
+      : rate >= 1 ? tr('{0} clics/s', fr(rate))
+      : tr('1 clic toutes les {0}', readout));
 
   // Le chiffre glisse vers sa nouvelle valeur au lieu de sauter.
   const shown = new Tween(0, { duration: 220, easing: cubicOut });
   $effect(() => { shown.target = rate; });
   const heroNum = $derived(totalMs <= 0 ? '∞' : rate >= 1 ? fr(shown.current) : readout);
-  const heroUnit = $derived(totalMs <= 0 ? 'clics en continu' : rate >= 1 ? 'clics par seconde' : 'entre deux clics');
+  const heroUnit = $derived(tr(totalMs <= 0 ? 'clics en continu' : rate >= 1 ? 'clics par seconde' : 'entre deux clics'));
 
   let tab = $state<'clic' | 'macro' | 'test'>('clic');
   const target = $derived(tab === 'macro' ? cur?.id : 'clic'); // ce que démarre le gros bouton
@@ -395,11 +430,11 @@
     }
   }
   const updLabel = $derived({
-    checking: 'Vérification…',
-    uptodate: 'À jour',
-    available: `Mettre à jour · v${found?.version ?? ''}`,
-    installing: `Installation ${progress} %`,
-    error: 'Mise à jour indisponible · réessayer',
+    checking: tr('Vérification…'),
+    uptodate: tr('À jour'),
+    available: tr('Mettre à jour · v{0}', found?.version ?? ''),
+    installing: tr('Installation {0} %', progress),
+    error: tr('Mise à jour indisponible · réessayer'),
   }[upd]);
 
   onMount(() => {
@@ -407,7 +442,8 @@
     const t = setTimeout(check, 1200);
     const subs = [
       listen<boolean>('running', (e) => { running = e.payload; if (!e.payload) prog = null; }),
-      listen<string>('hotkey', (e) => !capturing && toggle(e.payload === 'clic' ? 'clic' : e.payload.slice(2))),
+      listen<string>('hotkey', (e) => !capturing && !(hold && running) && toggle(e.payload === 'clic' ? 'clic' : e.payload.slice(2))),
+      listen<string>('hotkey_up', () => hold && running && invoke('stop')),
       listen<[number, number]>('picked', (e) => endPick(e.payload)),
       listen<[number, number]>('step', (e) => (prog = e.payload)),
     ];
@@ -424,7 +460,7 @@
 
 {#snippet keycap(id: string, key: string)}
   <button class="keycap" class:on={capturing === id} onclick={() => (capturing = id)} disabled={running}>
-    {capturing === id ? (id.startsWith('s:') ? 'Touche ou clic…' : 'Appuyez sur une touche…') : keyName(key)}
+    {capturing === id ? tr(id.startsWith('s:') ? 'Touche ou clic…' : 'Appuyez sur une touche…') : keyName(key)}
   </button>
 {/snippet}
 
@@ -432,36 +468,36 @@
 <div class="mini">
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <header data-tauri-drag-region onpointerdown={(e) => (grab = [e.clientX, e.clientY])} onpointermove={dragMove} onpointerup={() => (grab = null)}>
-    <b>{picking ? 'Ajouter un point' : tab === 'macro' ? (runName ?? cur?.name) : 'Auto Clicker'}</b>
+    <b>{picking ? tr('Ajouter un point') : tab === 'macro' ? (runName ?? cur?.name) : 'Auto Clicker'}</b>
     {#if !picking}
-      <button class="ibtn" aria-label="Déplacer dans le coin suivant" title="Déplacer dans le coin suivant" onclick={() => setPin(true, nextCorner)}><Icon name={nextCorner} size={15} /></button>
-      <button class="ibtn" aria-label="Agrandir la fenêtre" title="Agrandir la fenêtre" onclick={() => setPin(false)}><Icon name="ext" size={15} /></button>
+      <button class="ibtn" aria-label={tr('Déplacer dans le coin suivant')} title={tr('Déplacer dans le coin suivant')} onclick={() => setPin(true, nextCorner)}><Icon name={nextCorner} size={15} /></button>
+      <button class="ibtn" aria-label={tr('Agrandir la fenêtre')} title={tr('Agrandir la fenêtre')} onclick={() => setPin(false)}><Icon name="ext" size={15} /></button>
     {/if}
   </header>
   {#if picking}
     <p class="pickmsg">
-      {picking === 'click' ? "Cliquez à l'endroit voulu. Ce clic est bloqué : la fenêtre visée ne le reçoit pas." : `Placez le curseur sur le point… ${arming}`}
+      {picking === 'click' ? tr("Cliquez à l'endroit voulu. Ce clic est bloqué : la fenêtre visée ne le reçoit pas.") : tr('Placez le curseur sur le point… {0}', arming)}
     </p>
-    <Button variant="secondary" onclick={() => endPick()}>Annuler</Button>
+    <Button variant="secondary" onclick={() => endPick()}>{tr('Annuler')}</Button>
   {:else}
     {#if tab === 'macro' && cur}
       <div class="mprog">
         {#if running && runningMacro && prog}
-          <div><span>Action {prog[0] + 1} sur {cur.steps.length} · {ACTS[cur.steps[prog[0]]?.type ?? 'wait'].label}</span>{#if cur.mode !== 'once'}<span class="tnum">tour {prog[1]}{cur.mode === 'n' ? '/' + cur.n : ''}</span>{/if}</div>
+          <div><span>{tr('Action {0} sur {1} · {2}', prog[0] + 1, cur.steps.length, tr(ACTS[cur.steps[prog[0]]?.type ?? 'wait'].label))}</span>{#if cur.mode !== 'once'}<span class="tnum">{tr('tour {0}', prog[1])}{cur.mode === 'n' ? '/' + cur.n : ''}</span>{/if}</div>
           <i class="bar"><b style="width:{((prog[0] + 1) / cur.steps.length) * 100}%"></b></i>
         {:else}
-          <div><span>{cur.steps.length} action{cur.steps.length > 1 ? 's' : ''}</span><span>Touche {keyName(cur.key)}</span></div>
+          <div><span>{tr(cur.steps.length > 1 ? '{0} actions' : '{0} action', cur.steps.length)}</span><span>{tr('Touche {0}', keyName(cur.key))}</span></div>
         {/if}
       </div>
     {:else}
       <div class="units">
-        <FormInput type="number" label="Secondes" bind:value={cfg.secs} disabled={running} />
-        <FormInput type="number" label="Millisecondes" bind:value={cfg.millis} disabled={running} />
+        <FormInput type="number" label={tr('Secondes')} bind:value={cfg.secs} disabled={running} />
+        <FormInput type="number" label={tr('Millisecondes')} bind:value={cfg.millis} disabled={running} />
       </div>
     {/if}
     <button class="go" class:stop={running} onclick={() => toggle(target)}>
       <span class="halo"></span>
-      {running ? 'Arrêter' : 'Démarrer'} <kbd>{keyName(tab === 'macro' && cur ? cur.key : hk.clic)}</kbd>
+      {tr(running ? 'Arrêter' : 'Démarrer')} <kbd>{keyName(tab === 'macro' && cur ? cur.key : hk.clic)}</kbd>
     </button>
   {/if}
 </div>
@@ -472,18 +508,18 @@
     <h1>Auto Clicker</h1>
     <div class="tabs" role="tablist" aria-label="Sections" style="--i:{['clic', 'macro', 'test'].indexOf(tab)}">
       <i class="thumb"></i>
-      <button role="tab" aria-selected={tab === 'clic'} onclick={() => { tab = 'clic'; prefs = false; }}>Clic</button>
+      <button role="tab" aria-selected={tab === 'clic'} onclick={() => { tab = 'clic'; prefs = false; }}>{tr('Clic')}</button>
       <button role="tab" aria-selected={tab === 'macro'} onclick={() => { tab = 'macro'; prefs = false; }}>Macro</button>
-      <button role="tab" aria-selected={tab === 'test'} onclick={() => { tab = 'test'; prefs = false; }}>Testeur</button>
+      <button role="tab" aria-selected={tab === 'test'} onclick={() => { tab = 'test'; prefs = false; }}>{tr('Testeur')}</button>
     </div>
     <div class="grow" data-tauri-drag-region></div>
     <div class="pfwrap">
-      <button class="upd" class:avail={!!active} aria-expanded={pmenu} title="Profils de réglages" onclick={() => (pmenu = !pmenu)}>
-        {active ?? 'Profils'}
+      <button class="upd" class:avail={!!active} aria-expanded={pmenu} title={tr('Profils de réglages')} onclick={() => (pmenu = !pmenu)}>
+        {active ?? tr('Profils')}
       </button>
       {#if pmenu}
         <div class="pfmenu" transition:fly={{ y: -6, duration: 150, easing: cubicOut }}>
-          <div class="hint">Un profil garde tes réglages de clic et tes macros.</div>
+          <div class="hint">{tr('Un profil garde tes réglages de clic et tes macros.')}</div>
           {#each profiles as p (p.name)}
             <div class="pfrow" class:on={active === p.name}>
               <span class="pfchk">{#if active === p.name}<Icon name="check" size={15} />{/if}</span>
@@ -491,27 +527,27 @@
                 <span>{p.name}</span><small>{profSub(p)}</small>
               </button>
               {#if active === p.name}
-                <button class="ghost" title="Mettre à jour avec les réglages actuels" onclick={() => saveProfile(p.name)} disabled={running}>Mettre à jour</button>
+                <button class="ghost" title={tr('Mettre à jour avec les réglages actuels')} onclick={() => saveProfile(p.name)} disabled={running}>{tr('Mettre à jour')}</button>
               {/if}
-              <button class="ibtn" aria-label="Supprimer le profil {p.name}" onclick={() => deleteProfile(p.name)}><Icon name="cross" size={13} /></button>
+              <button class="ibtn" aria-label={tr('Supprimer le profil {0}', p.name)} onclick={() => deleteProfile(p.name)}><Icon name="cross" size={13} /></button>
             </div>
           {/each}
           <form class="pfnew" onsubmit={(e) => { e.preventDefault(); saveProfile(); }}>
-            <input placeholder="Nouveau profil" aria-label="Nom du profil" maxlength="30" bind:value={pname} />
-            <Button variant="secondary" type="submit" disabled={!pname.trim()}>Enregistrer</Button>
+            <input placeholder={tr('Nouveau profil')} aria-label={tr('Nom du profil')} maxlength="30" bind:value={pname} />
+            <Button variant="secondary" type="submit" disabled={!pname.trim()}>{tr('Enregistrer')}</Button>
           </form>
         </div>
       {/if}
     </div>
-    <button class="upd" aria-haspopup="dialog" onclick={() => { pmenu = false; prefs = true; }}>Préférences</button>
-    <button class="upd" aria-label="Épingler" title="Épingler en petit, par-dessus les autres fenêtres" onclick={() => setPin(true)}>Épingler</button>
+    <button class="upd" aria-haspopup="dialog" onclick={() => { pmenu = false; prefs = true; }}>{tr('Préférences')}</button>
+    <button class="upd" aria-label={tr('Épingler')} title={tr('Épingler en petit, par-dessus les autres fenêtres')} onclick={() => setPin(true)}>{tr('Épingler')}</button>
     <button class="upd" class:avail={upd === 'available'} onclick={upd === 'available' ? install : check}
       disabled={upd === 'checking' || upd === 'installing'}>{updLabel}</button>
     <div class="win">
-      <button aria-label="Réduire" onclick={() => win.minimize()}>
+      <button aria-label={tr('Réduire')} onclick={() => win.minimize()}>
         <svg viewBox="0 0 12 12"><path d="M2 6h8" /></svg>
       </button>
-      <button class="close" aria-label="Fermer" onclick={() => win.close()}>
+      <button class="close" aria-label={tr('Fermer')} onclick={() => win.close()}>
         <svg viewBox="0 0 12 12"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" /></svg>
       </button>
     </div>
@@ -520,34 +556,53 @@
   {#if prefs}
   <main class="page prefspage" in:fly={{ y: 10, duration: 220, easing: cubicOut }}>
     <div class="pcol">
-      <div class="phead"><button class="pillbtn" onclick={() => (prefs = false)}>← Retour</button><h2>Préférences</h2></div>
-  <div class="inline prow">
-    <div><div class="name">Zone de notification</div><div class="hint">Fermer la fenêtre la garde en arrière-plan, avec une icône près de l'horloge. Désactivé : fermer quitte l'application.</div></div>
-    <ToggleSwitch checked={tray} onToggle={(v) => (tray = v)} ariaLabel="Garder l'application dans la zone de notification" />
-  </div>
-  <div class="inline prow">
-    <div><div class="name">Lancer au démarrage</div><div class="hint">Ouvre l'application, réduite dans la barre des tâches, à l'ouverture de session Windows.</div></div>
-    <ToggleSwitch checked={autostart} onToggle={setAutostart} ariaLabel="Lancer l'application au démarrage de Windows" />
+      <div class="phead"><button class="pillbtn" onclick={() => (prefs = false)}>{tr('← Retour')}</button><h2>{tr('Préférences')}</h2></div>
+  <PrefToggle icon="ext" name={tr('Zone de notification')} hint={tr("Fermer la fenêtre la garde en arrière-plan, avec une icône près de l'horloge. Désactivé : fermer quitte l'application.")} checked={tray} onToggle={(v) => (tray = v)} label={tr("Garder l'application dans la zone de notification")} />
+  <PrefToggle icon="mouseL" name={tr('Maintenir pour cliquer')} hint={tr("Le clic ou la macro tourne tant que le raccourci est maintenu, et s'arrête dès qu'il est relâché.")} checked={hold} onToggle={(v) => (hold = v)} label={tr('Cliquer uniquement tant que le raccourci est maintenu')} />
+  <PrefToggle icon="clock" name={tr('Lancer au démarrage')} hint={tr("Ouvre l'application, réduite dans la barre des tâches, à l'ouverture de session Windows.")} checked={autostart} onToggle={setAutostart} label={tr("Lancer l'application au démarrage de Windows")} />
+  <div class="prow">
+    <div class="name ic"><Icon name="pen" size={16} />{tr('Thème')}</div>
+    <Segmented label={tr("Thème d'affichage")} value={theme} onchange={(v) => (theme = v)}
+      options={[{ value: 'auto', label: tr('Auto') }, { value: 'light', label: tr('Clair') }, { value: 'dark', label: tr('Sombre') }]} />
   </div>
   <div class="prow">
-    <div class="name">Thème</div>
-    <Segmented label="Thème d'affichage" value={theme} onchange={(v) => (theme = v)}
-      options={[{ value: 'auto', label: 'Auto' }, { value: 'light', label: 'Clair' }, { value: 'dark', label: 'Sombre' }]} />
+    <div>
+      <div class="name ic"><Icon name="ext" size={16} />{tr('Arrière-plan')}</div>
+      <div class="hint">{tr('Une image derrière l’interface (3 Mo max).')}</div>
+      {#if bgErr}<div class="err">{bgErr}</div>{/if}
+    </div>
+    <div class="sbtns">
+      {#if bg}<img class="bgth" src={bg} alt="" />{/if}
+      <button class="pillbtn" onclick={chooseBg}>{tr('Choisir…')}</button>
+      <button class="pillbtn" onclick={() => (bg = '')} disabled={!bg}>{tr('Retirer')}</button>
+    </div>
+  </div>
+  {#if bg}
+    <div class="prow">
+      <div class="name">{tr('Assombrissement')}</div>
+      <input class="bgrange" type="range" min="0" max="90" aria-label={tr('Assombrissement')} bind:value={bgDim} ondblclick={() => (bgDim = 55)} title={tr('Double-clic : valeur par défaut')} />
+      <b class="tnum">{bgDim} %</b>
+    </div>
+  {/if}
+  <div class="prow">
+    <div class="name ic"><Icon name="code" size={16} />{tr('Langue')}</div>
+    <Segmented label={tr("Langue de l'interface")} value={L.pref} onchange={(v) => (L.pref = v)}
+      options={[{ value: 'auto', label: tr('Auto') }, { value: 'fr', label: 'Français' }, { value: 'en', label: 'English' }]} />
   </div>
   <div class="prow">
-    <div><div class="name">Nouveautés</div><div class="hint">Ce qui a changé dans les dernières versions.</div></div>
-    <button class="pillbtn" onclick={() => showNews(versions.slice(0, 3))}>Voir</button>
+    <div><div class="name ic"><Icon name="check" size={16} />{tr('Nouveautés')}</div><div class="hint">{tr('Ce qui a changé dans les dernières versions.')}</div></div>
+    <button class="pillbtn" onclick={() => showNews(versions.slice(0, 3))}>{tr('Voir')}</button>
   </div>
   <div class="prow store">
     <div>
-      <div class="name">Stockage des données</div>
-      <div class="hint">Profils, macros et préférences sont enregistrés dans ce dossier.</div>
+      <div class="name ic"><Icon name="grid" size={16} />{tr('Stockage des données')}</div>
+      <div class="hint">{tr('Profils, macros et préférences sont enregistrés dans ce dossier.')}</div>
       <code class="path">{store.dir}</code>
       {#if storeErr}<div class="err">{storeErr}</div>{/if}
     </div>
     <div class="sbtns">
-      <button class="pillbtn" onclick={chooseStore}>Changer…</button>
-      <button class="pillbtn" onclick={() => moveStore(null)} disabled={store.dir === store.def}>Par défaut</button>
+      <button class="pillbtn" onclick={chooseStore}>{tr('Changer…')}</button>
+      <button class="pillbtn" onclick={() => moveStore(null)} disabled={store.dir === store.def}>{tr('Par défaut')}</button>
     </div>
   </div>
     </div>
@@ -561,53 +616,53 @@
           <div class="big">
             <strong class="tnum">{heroNum}</strong>
             <span>{heroUnit}</span>
-            {#if totalMs > 0}<em class="tnum">1 clic / {readout}</em>{/if}
+            {#if totalMs > 0}<em class="tnum">{tr('1 clic / {0}', readout)}</em>{/if}
           </div>
           {#if speed === 'custom'}
             <div class="units" in:fly={{ y: 6, duration: 180 }}>
-              <FormInput type="number" label="Heures" bind:value={cfg.hours} disabled={running} />
-              <FormInput type="number" label="Minutes" bind:value={cfg.mins} disabled={running} />
-              <FormInput type="number" label="Secondes" bind:value={cfg.secs} disabled={running} />
-              <FormInput type="number" label="Millisecondes" bind:value={cfg.millis} disabled={running} />
+              <FormInput type="number" label={tr('Heures')} bind:value={cfg.hours} disabled={running} />
+              <FormInput type="number" label={tr('Minutes')} bind:value={cfg.mins} disabled={running} />
+              <FormInput type="number" label={tr('Secondes')} bind:value={cfg.secs} disabled={running} />
+              <FormInput type="number" label={tr('Millisecondes')} bind:value={cfg.millis} disabled={running} />
             </div>
           {:else}
             <div class="tiles" in:fly={{ y: 6, duration: 180 }}>
               {#each SPEEDS as [v, label]}
                 <button class="tile" class:on={speed === v} onclick={() => setSpeed(v)} disabled={running}>
-                  <b>{label}</b><span class="tnum">{fr(1000 / +v)}/s</span>
+                  <b>{tr(label)}</b><span class="tnum">{fr(1000 / +v)}/s</span>
                 </button>
               {/each}
             </div>
           {/if}
           <button class="link" onclick={() => (speed === 'custom' ? closeSpeed() : setSpeed('custom'))} disabled={running}>
-            {speed === 'custom' ? '‹ Revenir aux préréglages' : 'Régler l’intervalle précisément ›'}
+            {tr(speed === 'custom' ? '‹ Revenir aux préréglages' : 'Régler l’intervalle précisément ›')}
           </button>
         </div>
 
         <div class="panel card d1">
           <div class="phead">
-            <b>Rendu humain</b>
-            <Button variant="secondary" size="sm" onclick={() => (style === 'custom' ? closeStyle() : setStyle('custom'))} disabled={running}>{style === 'custom' ? 'Terminé' : 'Modifier'}</Button>
+            <b class="ic"><Icon name="pen" size={16} />{tr('Rendu humain')}</b>
+            <Button variant="secondary" size="sm" onclick={() => (style === 'custom' ? closeStyle() : setStyle('custom'))} disabled={running}>{tr(style === 'custom' ? 'Terminé' : 'Modifier')}</Button>
           </div>
           {#if style === 'custom'}
             <div class="sliders" in:fly={{ y: 6, duration: 180 }}>
               <div class="slider">
-                <div class="head"><span class="name">Intervalle</span><b class="tnum">± {cfg.intervalJitter} %</b></div>
-                <input type="range" min="0" max="60" aria-label="Variation d'intervalle" bind:value={cfg.intervalJitter} disabled={running} />
+                <div class="head"><span class="name">{tr('Intervalle')}</span><b class="tnum">± {cfg.intervalJitter} %</b></div>
+                <input type="range" min="0" max="60" aria-label={tr("Variation d'intervalle")} bind:value={cfg.intervalJitter} ondblclick={() => (cfg.intervalJitter = 20)} title={tr('Double-clic : valeur par défaut')} disabled={running} />
               </div>
               <div class="slider">
-                <div class="head"><span class="name">Position</span><b class="tnum">± {cfg.posJitter} px</b></div>
-                <input type="range" min="0" max="20" aria-label="Variation de position" bind:value={cfg.posJitter} disabled={running || !cfg.fixed} />
+                <div class="head"><span class="name">{tr('Position')}</span><b class="tnum">± {cfg.posJitter} px</b></div>
+                <input type="range" min="0" max="20" aria-label={tr('Variation de position')} bind:value={cfg.posJitter} ondblclick={() => (cfg.posJitter = 2)} title={tr('Double-clic : valeur par défaut')} disabled={running || !cfg.fixed} />
               </div>
               <div class="inline">
-                <div><div class="name">Pauses aléatoires</div><div class="hint">Pauses de 0,3 à 1,5 s, seulement au-dessus de 200 ms</div></div>
-                <ToggleSwitch checked={cfg.pauses} onToggle={(v) => (cfg.pauses = v)} ariaLabel="Pauses aléatoires" disabled={running} />
+                <div><div class="name">{tr('Pauses aléatoires')}</div><div class="hint">{tr('Pauses de 0,3 à 1,5 s, seulement au-dessus de 200 ms')}</div></div>
+                <ToggleSwitch checked={cfg.pauses} onToggle={(v) => (cfg.pauses = v)} ariaLabel={tr('Pauses aléatoires')} disabled={running} />
               </div>
             </div>
           {:else}
             <div in:fly={{ y: 6, duration: 180 }}>
               <Segmented label="Style" stretch value={style} onchange={setStyle}
-                options={[{ value: 'none', label: 'Aucun' }, { value: 'light', label: 'Léger' }, { value: 'natural', label: 'Naturel' }, { value: 'strong', label: 'Lourd' }]} />
+                options={[{ value: 'none', label: tr('Aucun') }, { value: 'light', label: tr('Léger') }, { value: 'natural', label: tr('Naturel') }, { value: 'strong', label: tr('Lourd') }]} />
             </div>
           {/if}
           <p class="fnote">{humanNote}</p>
@@ -617,32 +672,35 @@
       <section class="col">
         <SectionCard flush class="rows card d2">
           <div class="row">
-            <div class="name">Bouton de la souris</div>
-            <div class="tiles three">
-              {#each [['left', 'Gauche', 'mouseL'], ['middle', 'Milieu', 'mouseM'], ['right', 'Droit', 'mouseR']] as const as [v, l, ic]}
-                <button class="tile" class:on={cfg.button === v} onclick={() => (cfg.button = v)} disabled={running}><Icon name={ic} size={26} /><b>{l}</b></button>
+            <div class="name ic"><Icon name="mouseL" size={16} />{tr('Bouton de la souris')}</div>
+            <div class="tiles three flat">
+              {#each [['left', tr('Gauche'), 'mouseL'], ['middle', tr('Milieu'), 'mouseM'], ['right', tr('Droit'), 'mouseR']] as const as [v, l, ic]}
+                <button class="tile" class:on={cfg.button === v} onclick={() => (cfg.button = v)} disabled={running}><Icon name={ic} size={20} /><b>{l}</b></button>
               {/each}
             </div>
           </div>
           <div class="row inline">
-            <div><div class="name">Double clic</div><div class="hint">Deux clics à chaque cycle</div></div>
-            <ToggleSwitch checked={cfg.double} onToggle={(v) => (cfg.double = v)} ariaLabel="Double clic" disabled={running} />
+            <div><div class="name ic"><Icon name="mouseM" size={16} />{tr('Double clic')}</div><div class="hint">{tr('Deux clics à chaque cycle')}</div></div>
+            <ToggleSwitch checked={cfg.double} onToggle={(v) => (cfg.double = v)} ariaLabel={tr('Double clic')} disabled={running} />
           </div>
           <div class="row">
-            <div class="name">Répétition</div>
-            <Segmented label="Répétition" stretch value={cfg.repeat === null ? 'inf' : 'n'}
+            <AppFilter bind:mode={cfg.appMode} bind:apps={cfg.apps} disabled={running} />
+          </div>
+          <div class="row">
+            <div class="rhead"><div class="name ic"><Icon name="clock" size={16} />{tr('Répétition')}</div>
+            <Segmented label={tr('Répétition')} stretch value={cfg.repeat === null ? 'inf' : 'n'}
               onchange={(v) => (cfg.repeat = v === 'inf' ? null : 1)}
-              options={[{ value: 'inf', label: "Jusqu'à l'arrêt" }, { value: 'n', label: 'Nombre de fois' }]} />
+              options={[{ value: 'inf', label: tr("Jusqu'à l'arrêt") }, { value: 'n', label: tr('Nombre de fois') }]} /></div>
             {#if cfg.repeat !== null}
               <div transition:slide={{ duration: 200 }}>
-                <FormInput type="number" ariaLabel="Nombre de répétitions" bind:value={cfg.repeat} disabled={running} />
+                <FormInput type="number" ariaLabel={tr('Nombre de répétitions')} bind:value={cfg.repeat} disabled={running} />
               </div>
             {/if}
           </div>
           <div class="row">
-            <div class="name">Où cliquer</div>
-            <Segmented label="Position" stretch value={cfg.fixed ? 'fixed' : 'current'} onchange={(v) => (cfg.fixed = v === 'fixed')}
-              options={[{ value: 'current', label: 'Sous le curseur' }, { value: 'fixed', label: 'Position fixe' }]} />
+            <div class="rhead"><div class="name ic"><Icon name="pin" size={16} />{tr('Où cliquer')}</div>
+            <Segmented label={tr('Position')} stretch value={cfg.fixed ? 'fixed' : 'current'} onchange={(v) => (cfg.fixed = v === 'fixed')}
+              options={[{ value: 'current', label: tr('Sous le curseur') }, { value: 'fixed', label: tr('Position fixe') }]} /></div>
             {#if cfg.fixed}
               <div class="where" transition:slide={{ duration: 200 }}>
                 <div class="screen"><i style="left:{dot.x}%;top:{dot.y}%"></i></div>
@@ -656,8 +714,8 @@
                     <span class="tnum coords">X {cfg.x} · Y {cfg.y}</span>
                   {/if}
                   <div class="wbtns">
-                    <Button variant="secondary" size="sm" onclick={pick} disabled={running}><Icon name="pin" size={14} />Capturer le point</Button>
-                    <button class="ghost" onclick={() => (editPos = !editPos)}>{editPos ? 'OK' : 'Modifier'}</button>
+                    <Button variant="secondary" size="sm" onclick={pick} disabled={running}><Icon name="pin" size={14} />{tr('Capturer le point')}</Button>
+                    <button class="ghost" onclick={() => (editPos = !editPos)}>{editPos ? 'OK' : tr('Modifier')}</button>
                   </div>
                 </div>
               </div>
@@ -666,16 +724,17 @@
         </SectionCard>
       </section>
     {:else if tab === 'macro'}
-      <section class="mlist card d0" aria-label="Mes macros">
-        <b>Mes macros</b>
+      <section class="mlist card d0" aria-label={tr('Mes macros')}>
+        <b class="ic"><Icon name="code" size={16} />{tr('Mes macros')}</b>
         {#each macros as m (m.id)}
           <button class="mitem" class:on={m.id === sel} onclick={() => (sel = m.id)}>
-            <span><b>{m.name || 'Sans nom'}</b><small>{m.steps.length} action{m.steps.length > 1 ? 's' : ''}</small></span>
+            {#if m.emoji}<i class="memo">{m.emoji}</i>{/if}
+            <span><b>{m.name || tr('Sans nom')}</b><small>{tr(m.steps.length > 1 ? '{0} actions' : '{0} action', m.steps.length)}</small></span>
             <kbd>{keyName(m.key)}</kbd>
           </button>
         {/each}
         <div class="grow"></div>
-        <button class="dashed" onclick={addMacro} disabled={running}><Icon name="plus" size={15} />Nouvelle macro</button>
+        <button class="dashed" onclick={addMacro} disabled={running}><Icon name="plus" size={15} />{tr('Nouvelle macro')}</button>
       </section>
 
       {#if cur}
@@ -683,102 +742,104 @@
         {#if appFor}
           <div class="appick" transition:fly={{ y: 8, duration: 150, easing: cubicOut }}>
             <div class="ehead">
-              <b class="grow">Choisir une application</b>
-              <button class="ibtn" aria-label="Fermer" onclick={() => (appFor = null)}><Icon name="cross" size={14} /></button>
+              <b class="grow">{tr('Choisir une application')}</b>
+              <button class="ibtn" aria-label={tr('Fermer')} onclick={() => (appFor = null)}><Icon name="cross" size={14} /></button>
             </div>
-            <input class="ainp srch" placeholder="Rechercher parmi les applications installées" aria-label="Rechercher" bind:value={appQuery} />
+            <input class="ainp srch" placeholder={tr('Rechercher parmi les applications installées')} aria-label={tr('Rechercher')} bind:value={appQuery} />
             <div class="alist">
-              {#if !apps}<div class="empty">Recherche des applications…</div>
+              {#if !apps}<div class="empty">{tr('Recherche des applications…')}</div>
               {:else}
                 {#each shownApps as [name, path] (path)}
-                  <button onclick={() => chooseApp(path)}><Icon name="grid" size={15} />{name}</button>
-                {:else}<div class="empty">Aucune application trouvée. Utilise « Parcourir… ».</div>{/each}
+                  <button onclick={() => chooseApp(path)}><AppIcon path={path} size={18} />{name}</button>
+                {:else}<div class="empty">{tr('Aucune application trouvée. Utilise « Parcourir… ».')}</div>{/each}
               {/if}
             </div>
           </div>
         {/if}
         <div class="ehead">
-          <input class="mname" aria-label="Nom de la macro" bind:value={cur.name} maxlength="30" disabled={running} />
-          <span class="klabel">Touche</span>
+          <input class="memoin" maxlength="2" placeholder="🙂" aria-label={tr('Emoji de la macro')} title={tr('Emoji de la macro')} bind:value={cur.emoji} disabled={running} />
+          <input class="mname" aria-label={tr('Nom de la macro')} bind:value={cur.name} maxlength="30" disabled={running} />
+          <span class="klabel">{tr('Touche')}</span>
           {@render keycap('m:' + cur.id, cur.key)}
-          <button class="ibtn" aria-label="Supprimer la macro" title="Supprimer la macro" onclick={() => removeMacro(cur.id)} disabled={running || macros.length < 2}><Icon name="trash" size={15} /></button>
+          <button class="ibtn" aria-label={tr('Supprimer la macro')} title={tr('Supprimer la macro')} onclick={() => removeMacro(cur.id)} disabled={running || macros.length < 2}><Icon name="trash" size={15} /></button>
         </div>
         {#if hkErr}<div class="err">{hkErr}</div>{/if}
 
         <div class="acts">
           {#each cur.steps as a, i (a)}
             <div class="act" transition:slide={{ duration: 180 }}>
-              <span class="tag" title={ACTS[a.type].label}><Icon name={ACTS[a.type].icon} size={15} /></span>
+              <span class="tag" title={tr(ACTS[a.type].label)}><Icon name={ACTS[a.type].icon} size={15} /></span>
               {#if a.type === 'click'}
-                <span class="lbl">Clic</span>
+                <span class="lbl">{tr('Clic')}</span>
                 <input class="ainp num" type="number" aria-label="X" bind:value={a.x} disabled={running} />
                 <input class="ainp num" type="number" aria-label="Y" bind:value={a.y} disabled={running} />
-                <select class="ainp" aria-label="Bouton" bind:value={a.button} disabled={running}>
-                  <option value="left">Gauche</option><option value="middle">Milieu</option><option value="right">Droit</option>
+                <select class="ainp" aria-label={tr('Bouton')} bind:value={a.button} disabled={running}>
+                  <option value="left">{tr('Gauche')}</option><option value="middle">{tr('Milieu')}</option><option value="right">{tr('Droit')}</option>
                 </select>
               {:else if a.type === 'wait'}
-                <span class="lbl">Attendre</span>
-                <input class="ainp num" type="number" min="1" aria-label="Durée (ms)" bind:value={a.ms} disabled={running} /><span class="unit">ms</span>
+                <span class="lbl">{tr('Attendre')}</span>
+                <input class="ainp num" type="number" min="1" aria-label={tr('Durée (ms)')} bind:value={a.ms} disabled={running} /><span class="unit">ms</span>
               {:else if a.type === 'text'}
-                <input class="ainp grow" placeholder="Texte à écrire" aria-label="Texte" bind:value={a.text} disabled={running} />
-                <label class="chk"><input type="checkbox" bind:checked={a.enter} disabled={running} />Entrée</label>
+                <input class="ainp grow" placeholder={tr('Texte à écrire')} aria-label={tr('Texte')} bind:value={a.text} disabled={running} />
+                <label class="chk"><input type="checkbox" bind:checked={a.enter} disabled={running} />{tr('Entrée')}</label>
               {:else if a.type === 'key'}
-                <span class="lbl">Touche</span>
+                <span class="lbl">{tr('Touche')}</span>
                 {@render keycap('s:' + i, a.combo)}
               {:else}
-                <input class="ainp grow" placeholder="Programme, fichier ou lien" aria-label="Application" bind:value={a.path} disabled={running} />
-                <button class="pillbtn" onclick={() => openApps(a)} disabled={running}>Applications</button>
-                <button class="pillbtn" onclick={() => browse(a)} disabled={running}>Parcourir…</button>
+                <AppIcon path={a.path} />
+                <input class="ainp grow" placeholder={tr('Programme, fichier ou lien')} aria-label={tr('Application')} bind:value={a.path} disabled={running} />
+                <button class="pillbtn" onclick={() => openApps(a)} disabled={running}>{tr('Applications')}</button>
+                <button class="pillbtn" onclick={() => browse(a)} disabled={running}>{tr('Parcourir…')}</button>
               {/if}
               <span class="grow"></span>
-              <button class="ibtn dim" aria-label="Supprimer l’action {i + 1}" onclick={() => cur.steps.splice(i, 1)} disabled={running}><Icon name="cross" size={13} /></button>
+              <button class="ibtn dim" aria-label={tr('Supprimer l’action {0}', i + 1)} onclick={() => cur.steps.splice(i, 1)} disabled={running}><Icon name="cross" size={13} /></button>
             </div>
           {:else}
-            <div class="empty">Aucune action. Ajoute un clic, du texte, une touche ou une application.</div>
+            <div class="empty">{tr('Aucune action. Ajoute un clic, du texte, une touche ou une application.')}</div>
           {/each}
         </div>
 
         <div class="efoot">
           <div class="addwrap">
-            <button class="dashed pill" aria-expanded={amenu} onclick={() => (amenu = !amenu)} disabled={running}><Icon name="plus" size={15} />Ajouter une action</button>
+            <button class="dashed pill" aria-expanded={amenu} onclick={() => (amenu = !amenu)} disabled={running}><Icon name="plus" size={15} />{tr('Ajouter une action')}</button>
             {#if amenu}
               <div class="amenu" transition:fly={{ y: 6, duration: 150, easing: cubicOut }}>
-                <button onclick={() => addAct('click')}><Icon name="pin" size={15} />Clic sur l’écran</button>
-                <button onclick={() => addAct('timer')}><Icon name="pin" size={15} />Point dans 3 s</button>
-                <button onclick={() => addAct('wait')}><Icon name="clock" size={15} />Attente</button>
-                <button onclick={() => addAct('text')}><Icon name="pen" size={15} />Écrire du texte</button>
-                <button onclick={() => addAct('key')}><Icon name="code" size={15} />Touche ou raccourci</button>
-                <button onclick={() => addAct('launch')}><Icon name="grid" size={15} />Lancer une application</button>
+                <button onclick={() => addAct('click')}><Icon name="pin" size={15} />{tr('Clic sur l’écran')}</button>
+                <button onclick={() => addAct('timer')}><Icon name="pin" size={15} />{tr('Point dans 3 s')}</button>
+                <button onclick={() => addAct('wait')}><Icon name="clock" size={15} />{tr('Attente')}</button>
+                <button onclick={() => addAct('text')}><Icon name="pen" size={15} />{tr('Écrire du texte')}</button>
+                <button onclick={() => addAct('key')}><Icon name="code" size={15} />{tr('Touche ou raccourci')}</button>
+                <button onclick={() => addAct('launch')}><Icon name="grid" size={15} />{tr('Lancer une application')}</button>
               </div>
             {/if}
           </div>
           <div class="rep">
-            {#if cur.mode === 'n'}<input class="ainp num" type="number" min="1" aria-label="Nombre de fois" bind:value={cur.n} disabled={running} />{/if}
-            <Segmented label="Répétition" value={cur.mode} onchange={(v) => (cur.mode = v)}
-              options={[{ value: 'once', label: 'Une fois' }, { value: 'loop', label: 'En boucle' }, { value: 'n', label: 'Nombre de fois' }]} />
+            {#if cur.mode === 'n'}<input class="ainp num" type="number" min="1" aria-label={tr('Nombre de fois')} bind:value={cur.n} disabled={running} />{/if}
+            <Segmented label={tr('Répétition')} value={cur.mode} onchange={(v) => (cur.mode = v)}
+              options={[{ value: 'once', label: tr('Une fois') }, { value: 'loop', label: tr('En boucle') }, { value: 'n', label: tr('Nombre de fois') }]} />
           </div>
         </div>
       </section>
       {/if}
     {:else}
       <section class="col">
-        <div class="pad card d0" role="button" tabindex="-1" aria-label="Zone de test des clics"
+        <div class="pad card d0" role="button" tabindex="-1" aria-label={tr('Zone de test des clics')}
           onpointerdown={hit} oncontextmenu={(e) => e.preventDefault()} class:live={running}>
           {#each ripples as r (r.id)}
             <i class="ripple" style="left:{r.x}px;top:{r.y}px" onanimationend={() => (ripples = ripples.filter((x) => x.id !== r.id))}></i>
           {/each}
           <div class="padtxt">
             <strong class="tnum">{clicks}</strong>
-            <span>{clicks === 1 ? 'clic reçu' : 'clics reçus'}</span>
+            <span>{tr(clicks === 1 ? 'clic reçu' : 'clics reçus')}</span>
           </div>
-          <p>Cliquez ici, ou placez le curseur sur la zone puis appuyez sur <kbd>{keyName(hk.clic)}</kbd>.</p>
+          <p>{tr('Cliquez ici, ou placez le curseur sur la zone puis appuyez sur {0}.', keyName(hk.clic))}</p>
         </div>
       </section>
 
       <section class="col">
         <SectionCard class="card chart d1">
-          <div class="chead"><span class="name">Intervalle entre les clics</span>
-            <button class="ghost" onclick={reset} disabled={!clicks}>Réinitialiser</button></div>
+          <div class="chead"><span class="name">{tr('Intervalle entre les clics')}</span>
+            <button class="ghost" onclick={reset} disabled={!clicks}>{tr('Réinitialiser')}</button></div>
           <div class="plot">
             {#if curve}
               <svg viewBox="0 0 {W} {H}" preserveAspectRatio="none" aria-hidden="true">
@@ -792,18 +853,18 @@
               </svg>
               <i class="dot" style="left:{(curve.end[0] / W) * 100}%;top:{(curve.end[1] / H) * 100}%"></i>
               <span class="ymax tnum">{Math.round(curve.top)} ms</span>
-              <span class="ymean tnum" style="top:{(curve.mean / H) * 100}%">moy. {Math.round(st?.mean ?? 0)} ms</span>
+              <span class="ymean tnum" style="top:{(curve.mean / H) * 100}%">{tr('moy. {0} ms', Math.round(st?.mean ?? 0))}</span>
             {:else}
-              <div class="empty">Cliquez au moins deux fois pour voir la courbe.</div>
+              <div class="empty">{tr('Cliquez au moins deux fois pour voir la courbe.')}</div>
             {/if}
           </div>
         </SectionCard>
 
         <div class="stats card d2">
-          <div><span>Débit réel</span><b class="tnum">{st ? fr(st.cps) : '–'}<small> clics/s</small></b></div>
-          <div><span>Régularité (écart-type)</span><b class="tnum">{st ? '± ' + Math.round(st.sd) : '–'}<small> ms</small></b></div>
-          <div><span>Plus court</span><b class="tnum">{st ? Math.round(st.min) : '–'}<small> ms</small></b></div>
-          <div><span>Plus long</span><b class="tnum">{st ? Math.round(st.max) : '–'}<small> ms</small></b></div>
+          <div><span>{tr('Débit réel')}</span><b class="tnum">{st ? fr(st.cps) : '–'}<small> {tr('clics/s')}</small></b></div>
+          <div><span>{tr('Régularité (écart-type)')}</span><b class="tnum">{st ? '± ' + Math.round(st.sd) : '–'}<small> ms</small></b></div>
+          <div><span>{tr('Plus court')}</span><b class="tnum">{st ? Math.round(st.min) : '–'}<small> ms</small></b></div>
+          <div><span>{tr('Plus long')}</span><b class="tnum">{st ? Math.round(st.max) : '–'}<small> ms</small></b></div>
         </div>
       </section>
     {/if}
@@ -812,16 +873,16 @@
 
   <footer class="dock">
     <span class="sum tnum">
-      {#if tab === 'macro' && cur}{cur.name} · {cur.steps.length} action{cur.steps.length > 1 ? 's' : ''}
-      {:else if tab === 'test'}Cible {rate ? fr(rate) : '–'} clics/s · mesuré {st ? fr(st.cps) : '–'} clics/s
+      {#if tab === 'macro' && cur}{cur.name} · {tr(cur.steps.length > 1 ? '{0} actions' : '{0} action', cur.steps.length)}
+      {:else if tab === 'test'}{tr('Cible {0} clics/s · mesuré {1} clics/s', rate ? fr(rate) : '–', st ? fr(st.cps) : '–')}
       {:else}{rateLabel}{/if}
     </span>
     <div class="hkwrap">
       <button class="go" class:stop={running} onclick={() => toggle(target)}>
         <span class="halo"></span>
-        {running ? 'Arrêter' : 'Démarrer'} <kbd>{keyName(tab === 'macro' && cur ? cur.key : hk.clic)}</kbd>
+        {tr(running ? 'Arrêter' : 'Démarrer')} <kbd>{keyName(tab === 'macro' && cur ? cur.key : hk.clic)}</kbd>
         {#if tab !== 'macro'}
-          <span class="chev" role="button" tabindex="0" aria-label="Touche du clic" aria-expanded={menu}
+          <span class="chev" role="button" tabindex="0" aria-label={tr('Touche du clic')} aria-expanded={menu}
             onclick={(e) => { e.stopPropagation(); menu = !menu; }} onkeydown={(e) => e.key === 'Enter' && (e.stopPropagation(), (menu = !menu))}>
             <svg viewBox="0 0 12 12"><path d="M2.5 7.5L6 4l3.5 3.5" /></svg>
           </span>
@@ -829,8 +890,8 @@
       </button>
       {#if menu && tab !== 'macro'}
         <div class="hkmenu" transition:fly={{ y: 6, duration: 150, easing: cubicOut }}>
-          <div class="hint">{hkErr || 'Touche pour démarrer et arrêter, même en arrière-plan. Chaque macro a la sienne.'}</div>
-          <div class="hkrow"><span>Clic</span>{@render keycap('clic', hk.clic)}</div>
+          <div class="hint">{hkErr || tr('Touche pour démarrer et arrêter, même en arrière-plan. Chaque macro a la sienne.')}</div>
+          <div class="hkrow"><span>{tr('Clic')}</span>{@render keycap('clic', hk.clic)}</div>
         </div>
       {/if}
     </div>
@@ -839,10 +900,10 @@
 </div>
 {/if}
 
-<Modal bind:open={newsOpen} title="Nouveautés" size="sm">
+<Modal bind:open={newsOpen} title={tr("Nouveautés")} size="sm">
   {#each news as n (n.v)}
     <section class="news">
-      <h3>Version {n.v}<small>{n.date}</small></h3>
+      <h3>{tr('Version {0}', n.v)}<small>{n.date}</small></h3>
       <ul>{#each n.items as it}<li>{it}</li>{/each}</ul>
     </section>
   {/each}

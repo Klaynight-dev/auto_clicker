@@ -20,6 +20,60 @@ pub enum Action {
     Launch { path: String },
 }
 
+#[derive(Clone, Copy, PartialEq, Default, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum AppMode { #[default] Off, White, Black }
+
+/// Full path of the program owning a window.
+fn exe_path(hwnd: windows_sys::Win32::Foundation::HWND) -> Option<String> {
+    use windows_sys::Win32::{Foundation::CloseHandle, System::Threading::*, UI::WindowsAndMessaging::GetWindowThreadProcessId};
+    unsafe {
+        let mut pid = 0;
+        GetWindowThreadProcessId(hwnd, &mut pid);
+        let h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+        if h.is_null() { return None; }
+        let mut buf = [0u16; 520];
+        let mut n = buf.len() as u32;
+        let ok = QueryFullProcessImageNameW(h, 0, buf.as_mut_ptr(), &mut n) != 0;
+        CloseHandle(h);
+        ok.then(|| String::from_utf16_lossy(&buf[..n as usize]))
+    }
+}
+
+fn file_name(path: &str) -> &str { path.rsplit(['\\', '/']).next().unwrap_or("") }
+
+/// Exe name (lowercase) of the program owning the foreground window.
+fn foreground_exe() -> Option<String> {
+    let p = exe_path(unsafe { windows_sys::Win32::UI::WindowsAndMessaging::GetForegroundWindow() })?;
+    Some(file_name(&p).to_lowercase())
+}
+
+/// Programs that currently show a window, as (exe name, full path), sorted and without duplicates.
+pub fn open_programs() -> Vec<(String, String)> {
+    use windows_sys::Win32::{Foundation::{HWND, LPARAM}, UI::WindowsAndMessaging::*};
+    unsafe extern "system" fn each(h: HWND, out: LPARAM) -> i32 {
+        unsafe {
+            if IsWindowVisible(h) != 0 && GetWindowTextLengthW(h) > 0 && GetWindow(h, GW_OWNER).is_null() {
+                if let Some(p) = exe_path(h) { (*(out as *mut Vec<String>)).push(p); }
+            }
+        }
+        1
+    }
+    let mut paths: Vec<String> = Vec::new();
+    unsafe { EnumWindows(Some(each), &mut paths as *mut _ as LPARAM) };
+    let mut out: Vec<(String, String)> = paths.into_iter().map(|p| (file_name(&p).to_lowercase(), p)).collect();
+    out.sort();
+    out.dedup_by(|a, b| a.0 == b.0);
+    out
+}
+
+/// Whether the app filter lets input through right now (unknown foreground program: whitelist blocks, blacklist allows).
+fn allowed(c: &Config) -> bool {
+    if c.app_mode == AppMode::Off { return true; }
+    let listed = foreground_exe().is_some_and(|e| c.apps.iter().any(|a| file_name(a).eq_ignore_ascii_case(&e)));
+    listed == (c.app_mode == AppMode::White)
+}
+
 #[derive(Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Config {
@@ -32,6 +86,10 @@ pub struct Config {
     pub interval_jitter: u32, // % of base interval
     pub pos_jitter: u32,      // px, fixed position only
     pub pauses: bool,
+    #[serde(default)]
+    pub app_mode: AppMode,
+    #[serde(default)]
+    pub apps: Vec<String>, // exe names or full paths; only the file name is compared
     #[serde(default)]
     pub steps: Vec<Action>, // non-empty = macro mode (only the jitter settings and `repeat` above are used)
 }
@@ -135,6 +193,7 @@ fn run_macro(enigo: &mut Enigo, c: &Config, run: &AtomicBool, on_step: &(impl Fn
         for (i, a) in c.steps.iter().enumerate() {
             if !run.load(Ordering::SeqCst) { return; }
             on_step(i, cycle);
+            if matches!(a, Action::Click { .. } | Action::Text { .. } | Action::Key { .. }) && !allowed(c) { continue; }
             match a {
                 Action::Click { x, y, button: b } => {
                     let j = c.pos_jitter as f64;
@@ -183,14 +242,15 @@ pub fn spawn(c: Config, run: Arc<AtomicBool>, on_step: impl Fn(usize, u32) + Sen
 
         while run.load(Ordering::SeqCst) {
             let start = Instant::now();
+            let go = allowed(&c);
             // Hold/gap times are capped by the interval so fast rates stay reachable.
             let hold_max = (base / 3.0).min(80.0);
-            if let Some((x, y)) = pos {
+            if let Some((x, y)) = pos.filter(|_| go) {
                 let j = c.pos_jitter as f64;
                 let (dx, dy) = (bell(&mut rng, 2.0 * j) as i32, bell(&mut rng, 2.0 * j) as i32);
                 let _ = enigo.move_mouse(x + dx, y + dy, Coordinate::Abs);
             }
-            for k in 0..if c.double { 2 } else { 1 } {
+            for k in 0..if !go { 0 } else if c.double { 2 } else { 1 } {
                 if k == 1 {
                     wait(rng.random_range(0.5..1.5) * hold_max, &run);
                 }

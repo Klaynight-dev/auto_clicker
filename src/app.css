@@ -115,7 +115,7 @@ input { user-select: text; }
 /* Pages : deux colonnes qui remplissent la hauteur, sans défilement */
 .page { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; padding: 0.9rem 1.25rem; min-height: 0; overflow: hidden; grid-template-rows: minmax(0, 1fr); }
 .page.rail { grid-template-columns: 14.5rem minmax(0, 1fr); }
-.col { display: grid; gap: 0.9rem; align-content: start; min-height: 0; grid-auto-rows: min-content; overflow-y: auto; scrollbar-width: thin; }
+.col { display: grid; gap: 0.9rem; align-content: start; min-height: 0; grid-auto-rows: min-content; overflow-y: auto; }
 .card { animation: rise 0.4s cubic-bezier(0.22, 1, 0.36, 1) both; }
 .d1 { animation-delay: 60ms; }
 .d2 { animation-delay: 120ms; }
@@ -290,7 +290,7 @@ input { user-select: text; }
 .mname { flex: 1; min-width: 0; font: inherit; font-size: 1.05rem; font-weight: 600; color: var(--on-surface); background: none; border: 0; border-radius: 8px; padding: 0.2rem 0.35rem; margin-left: -0.35rem; }
 .mname:hover:not(:disabled), .mname:focus { background: var(--surface-container); outline: none; }
 .err { padding: 0.4rem 1.1rem 0; font-size: 0.75rem; color: var(--error-color); }
-.acts { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; display: flex; flex-direction: column; gap: 0.4rem; padding: 0.8rem 1.1rem 0; }
+.acts { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 0.4rem; padding: 0.8rem 1.1rem 0; }
 .acts .empty { padding: 1.2rem 0; text-align: center; font-size: 0.85rem; color: var(--on-surface-variant); }
 .act { display: flex; align-items: center; gap: 0.5rem; flex: none; min-height: 2.5rem; padding: 0 0.5rem 0 0.6rem; border-radius: 12px; background: var(--surface-container); }
 .tag { display: grid; place-items: center; flex: none; width: 1.65rem; height: 1.65rem; border-radius: 8px; background: var(--primary-container-color); color: var(--on-primary-container-color); }
@@ -333,7 +333,7 @@ input { user-select: text; }
 .editor { position: relative; }
 .appick { position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; gap: 0.6rem; border-radius: inherit; background: var(--surface-container-lowest); }
 .appick .srch { margin: 0 1.1rem; padding: 0.5rem 0.8rem; }
-.alist { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; display: grid; align-content: start; gap: 1px; padding: 0 0.7rem 0.8rem; }
+.alist { flex: 1; min-height: 0; overflow-y: auto; display: grid; align-content: start; gap: 1px; padding: 0 0.7rem 0.8rem; }
 .alist button { display: flex; align-items: center; gap: 0.6rem; text-align: left; border: 0; background: none; font: inherit; font-size: 0.85rem; color: var(--on-surface); padding: 0.5rem 0.6rem; border-radius: 10px; cursor: pointer; }
 .alist button:hover { background: var(--surface-container); }
 .alist .empty { padding: 1.2rem; text-align: center; font-size: 0.85rem; color: var(--on-surface-variant); }
@@ -349,10 +349,51 @@ input { user-select: text; }
 .store .path { display: block; margin-top: 0.4rem; font: 0.75rem 'IBM Plex Mono', ui-monospace, Consolas, monospace; word-break: break-all; color: var(--on-surface-variant); }
 .sbtns { display: flex; gap: 0.5rem; }
 
-:root[data-theme='light'] { color-scheme: light; }
-.page.prefspage { display: block; overflow-y: auto; scrollbar-width: thin; }
+:root[data-theme='light'], :root.light { color-scheme: light; }
+.page.prefspage { display: block; overflow-y: auto; }
 .pcol { max-width: 36rem; margin: 0 auto; display: grid; gap: 0.9rem; padding-bottom: 0.5rem; }
 .phead { display: flex; align-items: center; gap: 0.8rem; } .phead h2 { margin: 0; font-size: 1.15rem; }
 .pcol .prow { padding: 0.7rem 0.9rem; border-radius: 16px; background: var(--surface-container-lowest); border: 1px solid var(--outline-variant); }
 .news h3 { margin: 0 0 0.4rem; font-size: 0.95rem; } .news h3 small { margin-left: 0.5rem; font-weight: 400; font-size: 0.72rem; color: var(--on-surface-variant); }
 .news ul { margin: 0 0 1rem; padding-left: 1.1rem; display: grid; gap: 0.35rem; font-size: 0.85rem; }
+
+/* Barres de défilement : fines, sans flèches, aux couleurs du thème (scrollbar-width désactiverait ces règles). */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-button { display: none; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--field-border-color); border-radius: 999px; border: 3px solid transparent; background-clip: content-box; }
+::-webkit-scrollbar-thumb:hover { background: var(--on-surface-variant); background-clip: content-box; }
+html { background: var(--background); }
+
+.applist { display: grid; gap: 1px; max-height: 11rem; overflow-y: auto; }
+.aitem { display: flex; align-items: center; justify-content: flex-start; gap: 0.6rem; padding: 0.3rem 0.4rem; border-radius: 10px; text-align: left; font-size: 0.85rem; }
+.aitem .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.aitem.pick { border: 0; background: none; font: inherit; font-size: 0.85rem; color: var(--on-surface); cursor: pointer; }
+.aitem.pick:hover:not(:disabled) { background: var(--surface-container); }
+.aitem.pick:disabled { opacity: 0.45; cursor: default; }
+.aadd { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+.aadd .ainp { flex: 1; min-width: 8rem; }
+.apick { display: grid; gap: 0.4rem; }
+.asrch { padding: 0.45rem 0.7rem; border-radius: 10px; }
+
+/* Page Clic : titre à gauche, réglage à droite sur une seule ligne (au lieu de deux) ; boutons de la souris en bandeau. */
+.rhead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 0.8rem; }
+.rhead .seg { flex: 1 1 13rem; width: auto; max-width: 16.5rem; min-width: 0; }
+.rhead.wide .seg { flex-basis: 100%; max-width: none; } /* trois options longues : sous le titre, sur toute la largeur */
+.tile b { white-space: nowrap; }
+.tiles.flat .tile { grid-auto-flow: column; justify-content: center; align-items: center; gap: 0.5rem; padding: 0.5rem 0.3rem; }
+.row { gap: 0.5rem; padding: 0.6rem 1rem; }
+
+/* Titres avec leur icône */
+.ic { display: inline-flex; align-items: center; gap: 0.5rem; }
+.ic .ico { color: var(--primary-color); }
+.memo { font-style: normal; font-size: 1.15rem; line-height: 1; }
+.memoin { width: 2.2rem; text-align: center; font-size: 1.1rem; padding: 0.15rem 0; border-radius: 8px; border: 1px dashed var(--outline-variant); background: none; color: var(--on-surface); }
+.memoin:focus { outline: none; border-color: var(--primary-color); }
+
+/* Arrière-plan personnalisé : l'image est derrière tout, voilée aux couleurs du thème ; les cartes deviennent translucides. */
+html.hasbg body::before { content: ''; position: fixed; inset: 0; z-index: -2; background: var(--bg-img) center / cover no-repeat; }
+html.hasbg body::after { content: ''; position: fixed; inset: 0; z-index: -1; background: color-mix(in srgb, var(--background) calc(var(--bg-dim) * 1%), transparent); }
+html.hasbg :is(.card, .panel, .pcol .prow, .mitem) { background: color-mix(in srgb, var(--surface-container-lowest) 72%, transparent) !important; backdrop-filter: blur(12px); }
+.bgth { width: 3.2rem; height: 2rem; object-fit: cover; border-radius: 6px; border: 1px solid var(--outline-variant); }
+.bgrange { flex: 1; }
