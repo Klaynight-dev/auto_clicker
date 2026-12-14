@@ -548,7 +548,6 @@
       </button>
       {#if pmenu}
         <div class="pfmenu" transition:fly={{ y: -6, duration: 220, easing: cubicOut }}>
-          <div class="hint">{tr('Un profil garde tes réglages de clic et tes macros.')}</div>
           {#each profiles as p (p.name)}
             <div class="pfrow" class:on={active === p.name}>
               <span class="pfchk">{#if active === p.name}<Icon name="check" size={15} />{/if}</span>
@@ -618,11 +617,11 @@
       options={[{ value: 'auto', label: tr('Auto') }, { value: 'fr', label: 'Français' }, { value: 'en', label: 'English' }]} />
   </div>
   <div class="prow">
-    <div><div class="name ic"><Icon name="check" size={16} />{tr('Nouveautés')}</div><div class="hint">{tr('Ce qui a changé dans les dernières versions.')}</div></div>
+    <div><div class="name ic"><Icon name="check" size={16} />{tr('Nouveautés')}</div></div>
     <button class="pillbtn" onclick={() => showNews(versions.slice(0, 3))}>{tr('Voir')}</button>
   </div>
   <div class="prow">
-    <div><div class="name ic"><Icon name="code" size={16} />{tr('Documentation')}</div><div class="hint">{tr('Guide d’utilisation, macros et tutoriel, dans le navigateur.')}</div></div>
+    <div><div class="name ic"><Icon name="code" size={16} />{tr('Documentation')}</div></div>
     <button class="pillbtn" onclick={() => invoke('open_docs')}>{tr('Ouvrir')}</button>
   </div>
   <div class="prow store">
@@ -711,7 +710,7 @@
             </div>
           </div>
           <div class="row inline">
-            <div><div class="name ic"><Icon name="mouseM" size={16} />{tr('Double clic')}</div><div class="hint">{tr('Deux clics à chaque cycle')}</div></div>
+            <div><div class="name ic"><Icon name="mouseM" size={16} />{tr('Double clic')}</div></div>
             <ToggleSwitch checked={cfg.double} onToggle={(v) => (cfg.double = v)} ariaLabel={tr('Double clic')} disabled={running} />
           </div>
           <div class="row inline">
