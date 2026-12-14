@@ -108,6 +108,11 @@
   let seen = $state<string | undefined>(saved.seen);
   let news = $state<typeof versions>([]);
   let newsOpen = $state(false);
+  // Chaque puce du changelog devient une carte : « Correction : » et « Site : » deviennent une pastille, le reste est une nouveauté.
+  const tagOf = (it: string) => {
+    const m = it.match(/^(Correction|Site) : (.*)$/);
+    return m ? { k: m[1] === 'Site' ? 'site' : 'fix', label: m[1] === 'Site' ? 'Site' : 'Correction', text: m[2] } : { k: 'new', label: 'Nouveau', text: it };
+  };
   const showNews = (list: typeof versions) => { news = list; newsOpen = list.length > 0; };
   getVersion().then((cur) => {
     if (cur === seen) return;
@@ -917,7 +922,7 @@
   {#each news as n (n.v)}
     <section class="news">
       <h3>{tr('Version {0}', n.v)}<small>{n.date}</small></h3>
-      <ul>{#each n.items as it}<li>{it}</li>{/each}</ul>
+      <ul>{#each n.items as it}{@const t = tagOf(it)}<li><span class="tag {t.k}">{tr(t.label)}</span><span>{t.text}</span></li>{/each}</ul>
     </section>
   {/each}
 </Modal>

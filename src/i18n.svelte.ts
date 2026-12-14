@@ -102,7 +102,7 @@ const EN: Record<string, string> = {
   'Cible {0} clics/s · mesuré {1} clics/s': 'Target {0} clicks/s · measured {1} clicks/s',
   'Touche du clic': 'Click key',
   'Touche pour démarrer et arrêter, même en arrière-plan. Chaque macro a la sienne.': 'Key to start and stop, even in the background. Each macro has its own.',
-  'Version {0}': 'Version {0}',
+  'Version {0}': 'Version {0}', 'Nouveau': 'New', 'Correction': 'Fix', 'Site': 'Site',
   // menu de l'icône
   'Ouvrir': 'Open', 'Quitter': 'Quit',
 };

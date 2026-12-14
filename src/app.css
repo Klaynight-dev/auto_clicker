@@ -355,7 +355,12 @@ input { user-select: text; }
 .phead { display: flex; align-items: center; gap: 0.8rem; } .phead h2 { margin: 0; font-size: 1.15rem; }
 .pcol .prow { padding: 0.7rem 0.9rem; border-radius: 16px; background: var(--surface-container-lowest); border: 1px solid var(--outline-variant); }
 .news h3 { margin: 0 0 0.4rem; font-size: 0.95rem; } .news h3 small { margin-left: 0.5rem; font-weight: 400; font-size: 0.72rem; color: var(--on-surface-variant); }
-.news ul { margin: 0 0 1rem; padding-left: 1.1rem; display: grid; gap: 0.35rem; font-size: 0.85rem; }
+.news ul { margin: 0 0 1.1rem; padding: 0; list-style: none; display: grid; gap: 0.4rem; font-size: 0.85rem; }
+.news li { display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.55rem 0.7rem; border-radius: 10px; background: var(--surface-container-low); border: 1px solid var(--outline-variant, transparent); line-height: 1.35; }
+.news .tag { flex: none; min-width: 4.6rem; text-align: center; padding: 0.1rem 0.5rem; border-radius: 999px; font-size: 0.68rem; font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase; }
+.news .tag.new { background: var(--primary-container-color); color: var(--primary-color); }
+.news .tag.fix { background: color-mix(in srgb, var(--error-color) 16%, transparent); color: var(--error-color); }
+.news .tag.site { background: var(--surface-container-highest); color: var(--on-surface-variant); }
 
 /* Barres de défilement : fines, sans flèches, aux couleurs du thème (scrollbar-width désactiverait ces règles). */
 ::-webkit-scrollbar { width: 10px; height: 10px; }
