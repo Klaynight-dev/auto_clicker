@@ -3,6 +3,12 @@
 Source unique des notes de version : elle est affichée dans l'appli après une mise à jour et reprise telle quelle dans la release GitHub.
 Une section par version, la plus récente en premier : `## x.y.z · AAAA-MM-JJ`, puis une puce par nouveauté.
 
+## 0.3.0 · 2026-12-14
+- Les boutons de la souris (milieu, précédent, suivant) peuvent maintenant servir de raccourci pour le clic et les macros.
+- « Maintenir pour cliquer » se règle désormais séparément pour le clic et pour chaque macro (case « Maintenir pour lancer » dans la macro).
+- Pendant le choix d'un raccourci, une touche déjà utilisée (F1 par exemple) peut être réaffectée sans être interceptée.
+- Filtre par application, interface bilingue français/anglais et image de fond personnalisée.
+
 ## 0.2.4 · 2026-12-10
 - Les préférences s'ouvrent maintenant dans une page pleine fenêtre, plus dans une petite fenêtre.
 - Après une mise à jour, une fenêtre « Nouveautés » résume ce qui a changé. Elle reste consultable depuis les préférences.
