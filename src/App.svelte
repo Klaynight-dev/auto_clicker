@@ -195,7 +195,16 @@
   const keyList = $derived<[string, string][]>([['clic', hk.clic], ...macros.filter((m) => m.key).map((m) => ['m:' + m.id, m.key] as [string, string])]);
   $effect(() => {
     // Pendant la capture, plus aucun raccourci global : sinon F1 (déjà liée) est avalée par le système avant d'arriver ici.
-    invoke('set_hotkeys', { keys: capturing ? [] : keyList }).then(() => (hkErr = ''), (e) => (hkErr = String(e)));
+    const keys = capturing ? [] : keyList;
+    let t: ReturnType<typeof setTimeout>;
+    // Au démarrage, la page peut appeler set_hotkeys avant que le Rust n'ait fini son setup (« state not managed ») : on réessaie.
+    const send = (left: number) =>
+      invoke('set_hotkeys', { keys }).then(() => (hkErr = ''), (e) => {
+        if (left && /not managed/.test(String(e))) t = setTimeout(() => send(left - 1), 300);
+        else hkErr = String(e);
+      });
+    send(10);
+    return () => clearTimeout(t);
   });
   function onkey(e: KeyboardEvent) {
     // Alt+F4 quitte pour de bon, même si « garder en arrière-plan » est activé (comme Discord) ; le bouton × reste un simple masquage.
