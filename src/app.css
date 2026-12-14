@@ -508,3 +508,17 @@ html.picker, html.picker body, html.picker #app { background: transparent !impor
 .col.l { overflow-y: auto; }
 .col.l:has(.sliders) .scope { display: none; }
 .col.l:has(.sliders) .big strong { font-size: 3.6rem; }
+
+/* Mise à jour : chaque état entre en glissant, la recherche tourne, la barre se remplit dans le bouton, l'erreur secoue une fois. */
+.updbtn { position: relative; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; min-width: 6.5rem; }
+.updbtn .ulab { position: relative; display: inline-flex; align-items: center; gap: 0.4rem; white-space: nowrap; }
+.updbtn .ufill { position: absolute; inset: 0 auto 0 0; background: color-mix(in srgb, var(--primary-color) 24%, transparent); transition: width 0.25s cubic-bezier(0.32, 0.72, 0, 1); }
+.updbtn.avail { animation: updpop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.updbtn.avail .dl { animation: dlnudge 1.8s 0.6s ease-in-out 2; }
+.updbtn.err { color: var(--error-color); animation: updshake 0.4s; }
+.updbtn:disabled { opacity: 1; }
+.spin { width: 11px; height: 11px; border-radius: 50%; border: 2px solid color-mix(in srgb, currentColor 25%, transparent); border-top-color: currentColor; animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes updpop { from { opacity: 0.4; transform: scale(0.9); } }
+@keyframes dlnudge { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(2px); } }
+@keyframes updshake { 20% { transform: translateX(-4px); } 40% { transform: translateX(4px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(2px); } }

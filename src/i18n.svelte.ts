@@ -28,7 +28,7 @@ const EN: Record<string, string> = {
   'Épingler en petit, par-dessus les autres fenêtres': 'Pin small, on top of other windows',
   'Réduire': 'Minimize', 'Fermer': 'Close',
   'Vérification…': 'Checking…', 'À jour': 'Up to date', 'Mettre à jour · v{0}': 'Update · v{0}',
-  'Installation {0} %': 'Installing {0} %', 'Mise à jour indisponible · réessayer': 'Update unavailable · retry',
+  'Installation {0} %': 'Installing {0} %', 'Redémarrage…': 'Restarting…', 'Mise à jour indisponible': 'Update unavailable', 'Réessayer': 'Retry',
   // préférences
   '← Retour': '← Back',
   'Zone de notification': 'Notification area',

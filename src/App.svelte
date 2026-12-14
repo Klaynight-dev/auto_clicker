@@ -438,6 +438,8 @@
   let upd = $state<'checking' | 'uptodate' | 'available' | 'installing' | 'error'>('checking');
   let found = null as Update | null;
   let progress = $state(0);
+  const pShown = new Tween(0, { duration: 260, easing: cubicOut }); // la barre glisse au lieu de sauter
+  $effect(() => { pShown.target = progress; });
 
   async function check() {
     upd = 'checking';
@@ -467,8 +469,8 @@
     checking: tr('Vérification…'),
     uptodate: tr('À jour'),
     available: tr('Mettre à jour · v{0}', found?.version ?? ''),
-    installing: tr('Installation {0} %', progress),
-    error: tr('Mise à jour indisponible · réessayer'),
+    installing: progress >= 100 ? tr('Redémarrage…') : tr('Installation {0} %', progress),
+    error: tr('Réessayer'),
   }[upd]);
 
   onMount(() => {
@@ -580,8 +582,18 @@
       {/if}
     </div>
     <button class="upd" aria-haspopup="dialog" onclick={() => { pmenu = false; prefs = true; }}>{tr('Préférences')}</button>
-    <button class="upd" class:avail={upd === 'available'} onclick={upd === 'available' ? install : check}
-      disabled={upd === 'checking' || upd === 'installing'}>{updLabel}</button>
+    <button class="upd updbtn" class:avail={upd === 'available'} class:err={upd === 'error'} title={upd === 'error' ? tr('Mise à jour indisponible') : undefined} onclick={upd === 'available' ? install : check}
+      disabled={upd === 'checking' || upd === 'installing'}>
+      {#if upd === 'installing'}<span class="ufill" style="width:{pShown.current}%"></span>{/if}
+      {#key upd}
+        <span class="ulab" in:fly={{ y: 7, duration: 240, easing: cubicOut }}>
+          {#if upd === 'checking'}<i class="spin"></i>
+          {:else if upd === 'uptodate'}<Icon name="check" size={12} />
+          {:else if upd === 'available'}<svg class="ico dl" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5v8M4.5 7.5L8 11l3.5-3.5M3 13.5h10" /></svg>{/if}
+          {updLabel}
+        </span>
+      {/key}
+    </button>
     <button class="ibtn pinbtn" class:going={pinning} aria-label={tr('Épingler')} data-tip={tr('Épingler en petit, par-dessus les autres fenêtres')} onclick={goPin}><Icon name="tack" size={16} /></button>
     <div class="win">
       <button aria-label={tr('Réduire')} onclick={() => win.minimize()}>
