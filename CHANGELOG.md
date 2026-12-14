@@ -3,6 +3,16 @@
 Source unique des notes de version : elle est affichée dans l'appli après une mise à jour et reprise telle quelle dans la release GitHub.
 Une section par version, la plus récente en premier : `## x.y.z · AAAA-MM-JJ`, puis une puce par nouveauté.
 
+## 0.3.1 · 2026-12-14
+- Nouveau look : la page Clic reprend les couleurs de Tafac (sable et cacao en clair, brun-noir chaud en sombre) et sa police SN Pro.
+- La cadence se règle en tirant une règle de 1 à 100 clics par seconde, avec un aperçu des clics sur 2 secondes qui montre aussi le rendu humain.
+- « Maintenir pour cliquer » peut aussi se faire avec le bouton de la souris : le clic tourne tant que tu le maintiens.
+- « Capturer le point » ouvre un voile sur tout l'écran avec un curseur en croix : le clic est capté sans toucher l'application dessous, et une vignette de l'écran montre où ça va cliquer.
+- Les explications des réglages passent dans de petites bulles au survol, sous un « i » ou sur les options du rendu humain.
+- Les Préférences glissent par-dessus la page, et le bouton de mise à jour s'anime à chaque étape.
+- Correction : le bloc « Rendu humain » n'est plus coupé quand on le modifie.
+- Correction : la rangée « Répétition » des macros ne déborde plus.
+
 ## 0.3.0 · 2026-12-14
 - Les boutons de la souris (milieu, précédent, suivant) peuvent maintenant servir de raccourci pour le clic et les macros.
 - « Maintenir pour cliquer » se règle désormais séparément pour le clic et pour chaque macro (case « Maintenir pour lancer » dans la macro).
