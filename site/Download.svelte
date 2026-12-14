@@ -80,7 +80,7 @@
           <div class="txt">
             {#if d.id === detected}<span class="chip"><Papicon icon="verified" size={15} />Détecté sur ton ordinateur</span>{/if}
             <h3>Auto Clicker pour {d.name}</h3>
-            <p>{d.files}{#if rels[0] && pick(rels[0], d.id)} · <b>{rels[0].tag_name}</b> · {mo(pick(rels[0], d.id)!.size)}{:else} · pas encore de version pour {d.name}{/if}.</p>
+            <p>{d.files}{#if rels[0]} · <b>{rels[0].tag_name}</b>{#if pick(rels[0], d.id)} · {mo(pick(rels[0], d.id)!.size)}{/if}{/if}.</p>
             <a class="get" class:busy={busy === d.id} href="{repo}/releases/latest" onclick={(e) => got(e, d.id)}>
               <span class="ico"><Papicon icon="download" size={20} /></span>
               <span class="lab">Télécharger pour {d.name}</span>
