@@ -39,6 +39,8 @@ const EN: Record<string, string> = {
   "Le clic tourne tant que le raccourci est enfoncé et s'arrête dès que tu le relâches.": 'The click runs while you hold the shortcut and stops when you release it.',
   'Cliquer uniquement tant que le raccourci est maintenu': 'Click only while the shortcut is held',
   'Lancer au démarrage': 'Launch at startup',
+  'Documentation': 'Documentation',
+  'Guide d’utilisation, macros et tutoriel, dans le navigateur.': 'User guide, macros and tutorial, in your browser.',
   "Ouvre l'application, réduite dans la barre des tâches, à l'ouverture de session Windows.": 'Opens the app, minimized to the taskbar, when you sign in to Windows.',
   "Lancer l'application au démarrage de Windows": 'Launch the app when Windows starts',
   'Thème': 'Theme', "Thème d'affichage": 'Display theme', 'Auto': 'Auto', 'Clair': 'Light', 'Sombre': 'Dark',

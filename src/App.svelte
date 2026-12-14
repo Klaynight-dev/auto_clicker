@@ -617,6 +617,10 @@
     <div><div class="name ic"><Icon name="check" size={16} />{tr('Nouveautés')}</div><div class="hint">{tr('Ce qui a changé dans les dernières versions.')}</div></div>
     <button class="pillbtn" onclick={() => showNews(versions.slice(0, 3))}>{tr('Voir')}</button>
   </div>
+  <div class="prow">
+    <div><div class="name ic"><Icon name="code" size={16} />{tr('Documentation')}</div><div class="hint">{tr('Guide d’utilisation, macros et tutoriel, dans le navigateur.')}</div></div>
+    <button class="pillbtn" onclick={() => invoke('open_docs')}>{tr('Ouvrir')}</button>
+  </div>
   <div class="prow store">
     <div>
       <div class="name ic"><Icon name="grid" size={16} />{tr('Stockage des données')}</div>

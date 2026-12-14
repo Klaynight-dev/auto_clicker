@@ -275,6 +275,12 @@ async fn pick_image(win: WebviewWindow) -> Result<Option<String>, String> {
     Ok(Some(format!("data:{mime};base64,{}", STANDARD.encode(bytes))))
 }
 
+/// Opens the online documentation in the default browser. The URL is fixed: the webview cannot make us launch anything else.
+#[tauri::command]
+fn open_docs() {
+    let _ = std::process::Command::new("explorer").arg("https://github.com/Klaynight-dev/auto_clicker/tree/main/docs").spawn();
+}
+
 /// Programs showing a window right now: [(exe name, path)].
 #[tauri::command]
 async fn open_programs() -> Vec<(String, String)> {
@@ -328,7 +334,7 @@ fn main() {
         .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, Some(vec!["--autostart"])))
         .manage(Running::default())
         .manage(InTray(AtomicBool::new(true)))
-        .invoke_handler(tauri::generate_handler![start, stop, cursor, ready, set_hotkeys, pin, pick_click, cancel_pick, pick_app, list_apps, pick_image, resolve_lnk, open_programs, app_icon, set_tray, tray_action, autostart_get, autostart_set, load_store, save_store, set_store_dir, pick_dir])
+        .invoke_handler(tauri::generate_handler![start, stop, cursor, ready, set_hotkeys, pin, pick_click, cancel_pick, pick_app, list_apps, pick_image, resolve_lnk, open_programs, open_docs, app_icon, set_tray, tray_action, autostart_get, autostart_set, load_store, save_store, set_store_dir, pick_dir])
         .setup(|app| {
             // Native background matching the page, so the window never flashes white while the webview loads.
             if let Some(w) = app.get_webview_window("main") {

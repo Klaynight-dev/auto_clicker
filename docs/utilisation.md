@@ -39,6 +39,7 @@ Bouton **Préférences** en haut :
 | Langue | Auto, français ou anglais |
 | Arrière-plan | image personnalisée derrière l'interface (3 Mo max) avec réglage de l'assombrissement |
 | Nouveautés | ce qui a changé dans les dernières versions |
+| Documentation | ouvre ce guide dans le navigateur |
 | Stockage des données | dossier des profils, macros et préférences |
 
 ## Profils
