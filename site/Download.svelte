@@ -27,6 +27,7 @@
   const loading = fetch(repo.replace('github.com', 'api.github.com/repos') + '/releases?per_page=30')
     .then((r) => r.json()).then((j: Rel[]) => (rels = Array.isArray(j) ? j : [])).catch(() => rels);
   const list = (id: string) => rels.filter((r) => pick(r, id));
+  const hist = (id: string) => (list(id).length ? list(id) : rels);
   const mo = (n: number) => (n / 1048576).toFixed(1).replace('.', ',') + ' Mo';
   const day = (d: string) => new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
 
@@ -73,13 +74,13 @@
 
     <div class="panels">
       {#each dists as d}
-        {@const all = list(d.id)}
+        {@const all = hist(d.id)}
         <div id="dl-{d.id}" role="tabpanel" aria-labelledby="os-{d.id}" class="panel p-{d.id}" class:on={sel === d.id} inert={sel !== d.id}>
           <div class="art" aria-hidden="true"><span class="logo">{@render logo(d.id, 76)}</span></div>
           <div class="txt">
             {#if d.id === detected}<span class="chip"><Papicon icon="verified" size={15} />Détecté sur ton ordinateur</span>{/if}
             <h3>Auto Clicker pour {d.name}</h3>
-            <p>{d.files}{#if all[0]} · <b>{all[0].tag_name}</b> · {mo(pick(all[0], d.id)!.size)}{/if}.</p>
+            <p>{d.files}{#if rels[0] && pick(rels[0], d.id)} · <b>{rels[0].tag_name}</b> · {mo(pick(rels[0], d.id)!.size)}{:else} · pas encore de version pour {d.name}{/if}.</p>
             <a class="get" class:busy={busy === d.id} href="{repo}/releases/latest" onclick={(e) => got(e, d.id)}>
               <span class="ico"><Papicon icon="download" size={20} /></span>
               <span class="lab">Télécharger pour {d.name}</span>
@@ -90,12 +91,12 @@
                 <button aria-expanded={showAll} aria-controls="old-{d.id}" onclick={() => (showAll = !showAll)}>
                   Voir les versions précédentes<span class="plus" aria-hidden="true"><i></i><i></i></span>
                 </button>
-                <div class="body" id="old-{d.id}" inert={!showAll}><div class="inner">
+                <div class="body" id="old-{d.id}" inert={!showAll}><div class="inner" data-lenis-prevent>
                   {#each all as r, n}
-                    {@const f = pick(r, d.id)!}
-                    <a href={f.browser_download_url}>
+                    {@const f = pick(r, d.id)}
+                    <a href={f ? f.browser_download_url : `${repo}/releases/tag/${r.tag_name}`}>
                       <b>{r.tag_name}</b>{#if n === 0}<em>Dernière</em>{/if}
-                      <span>{day(r.published_at)}</span><span>{mo(f.size)}</span><span>{f.download_count} téléch.</span>
+                      <span>{day(r.published_at)}</span><span>{f ? mo(f.size) : ''}</span><span>{f ? f.download_count + ' téléch.' : ''}</span>
                       <Papicon icon="download" size={16} />
                     </a>
                   {/each}
