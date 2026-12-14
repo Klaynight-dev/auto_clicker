@@ -6,14 +6,16 @@
 
 ## 1. Régler la cadence
 
-Dans la carte en haut à gauche, choisissez un préréglage : **Lent** (2,5/s), **Normal** (7,5/s), **Rapide** (13,5/s) ou **Turbo** (25/s). Le grand chiffre indique le nombre de clics par seconde. Pour une valeur exacte, cliquez sur **Régler l'intervalle précisément** (heures, minutes, secondes, millisecondes).
+Dans la carte **Cadence**, en haut à gauche, tirez la règle de 1 à 100 clics par seconde, ou choisissez un préréglage : **Lent** (2,5/s), **Normal** (7,5/s), **Rapide** (13,5/s) ou **Turbo** (25/s). Le grand chiffre indique le nombre de clics par seconde, et l'aperçu en dessous montre les clics des 2 dernières secondes, rendu humain compris. Pour une valeur exacte, cliquez sur **Régler l'intervalle précisément** (heures, minutes, secondes, millisecondes).
 
 ## 2. Choisir le comportement (colonne de droite)
 
 1. **Bouton** : gauche, milieu ou droit.
 2. **Double clic** : deux clics à chaque cycle.
-3. **Répétition** : « Jusqu'à l'arrêt » ou « Nombre de fois ».
-4. **Position** : « Sous le curseur », ou « Position fixe » puis **Capturer** et cliquez à l'endroit voulu.
+3. **Maintenir pour cliquer** : le clic tourne tant que vous maintenez la touche (ou le bouton de la souris).
+4. **Applications** : « Toutes », ou une liste blanche / noire de programmes.
+5. **Répétition** : « Jusqu'à l'arrêt » ou « Nombre de fois ».
+6. **Où cliquer** : « Sous le curseur », ou « Position fixe » puis **Capturer** : l'écran se voile, cliquez à l'endroit voulu.
 
 ## 3. Humaniser (optionnel)
 

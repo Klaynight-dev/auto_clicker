@@ -6,17 +6,18 @@
 
 | Réglage | Détail |
 |---|---|
-| Intervalle | préréglages Lent / Normal / Rapide / Turbo, ou réglage précis (heures, minutes, secondes, millisecondes, minimum 1 ms). Intervalle nul : clics en continu. |
+| Cadence | règle de 1 à 100 clics par seconde avec aperçu des 2 dernières secondes, préréglages Lent / Normal / Rapide / Turbo, ou intervalle précis (heures, minutes, secondes, millisecondes, minimum 1 ms). Intervalle nul : clics en continu. |
 | Bouton | gauche, milieu ou droit |
 | Type | simple ou double clic |
+| Maintenir pour cliquer | le clic tourne tant que le raccourci ou le bouton de la souris est maintenu |
 | Répétition | infinie, ou un nombre de clics défini (arrêt automatique) |
 | Position | curseur actuel, ou position fixe `X / Y` |
 
-Pour une position fixe, **Capturer** avale le prochain clic gauche n'importe où à l'écran (l'application visée ne le reçoit pas) et en enregistre les coordonnées. Un variante à minuteur lit la position du curseur après 3 s, utile quand le clic est impossible (menu qui se ferme…). Pendant la capture, la fenêtre se réduit comme en mode épinglé pour ne pas gêner.
+Pour une position fixe, **Capturer** voile tout l'écran avec un curseur en croix : le prochain clic gauche est avalé (l'application dessous ne le reçoit pas) et ses coordonnées sont enregistrées, avec une vignette de l'écran qui montre où cliquer. Un variante à minuteur lit la position du curseur après 3 s, utile quand le clic est impossible (menu qui se ferme…). Pendant la capture, la fenêtre se réduit comme en mode épinglé pour ne pas gêner.
 
 ## Filtre d'applications
 
-Carte « Filtre d'applications » : **Toutes** (aucune restriction), **Liste blanche** (clique seulement quand la fenêtre au premier plan appartient à un des programmes listés) ou **Liste noire** (ne clique jamais dans ceux-là). Ajoutez un programme par son nom, avec **Parcourir…** ou **Détecter** (programmes ayant une fenêtre ouverte).
+Carte « Applications » (colonne de droite, qui se déplie en glissant) : **Toutes** (aucune restriction), **Liste blanche** (clique seulement quand la fenêtre au premier plan appartient à un des programmes listés) ou **Liste noire** (ne clique jamais dans ceux-là). Ajoutez un programme par son nom, avec **Parcourir…** ou **Détecter** (programmes ayant une fenêtre ouverte).
 
 ## Raccourcis globaux
 
@@ -33,7 +34,6 @@ Bouton **Préférences** en haut :
 | Réglage | Effet |
 |---|---|
 | Zone de notification | fermer la fenêtre la garde en arrière-plan |
-| Maintenir pour cliquer | le clic ou la macro tourne tant que le raccourci est maintenu |
 | Lancer au démarrage | ouvre l'application réduite à l'ouverture de session Windows |
 | Thème | Auto, Clair ou Sombre |
 | Langue | Auto, français ou anglais |
