@@ -1,7 +1,7 @@
 <!-- Segmented de @kotbo/ui + pastille qui glisse (même courbe que les onglets du haut). Stretch uniquement. -->
 <script lang="ts" generics="T extends string">
   const { options, value, onchange, label }: {
-    options: ReadonlyArray<{ value: T; label: string }>;
+    options: ReadonlyArray<{ value: T; label: string; hint?: string }>; // hint : infobulle au survol
     value: T;
     onchange: (value: T) => void;
     label: string;
@@ -26,6 +26,6 @@
   <i class="seg-thumb" hidden={index < 0}></i>
   {#each options as option (option.value)}
     <button type="button" role="radio" aria-checked={option.value === value} tabindex={option.value === value || (index < 0 && option === options[0]) ? 0 : -1}
-      class="segmented__option" onclick={() => onchange(option.value)}><span>{option.label}</span></button>
+      class="segmented__option" data-tip={option.hint} onclick={() => onchange(option.value)}><span>{option.label}</span></button>
   {/each}
 </div>

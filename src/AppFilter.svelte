@@ -3,7 +3,6 @@
   import { invoke } from '@tauri-apps/api/core';
   import Segmented from './Segmented.svelte';
   import AppList from './AppList.svelte';
-  import Icon from './Icon.svelte';
   import { installedApps, exeOf } from './apps';
   import { slide } from 'svelte/transition';
   import { cubicOut } from 'svelte/easing';
@@ -28,7 +27,7 @@
   const detect = async () => { detected = detected ? null : await invoke<[string, string][]>('open_programs'); };
 </script>
 
-<div class="rhead wide"><div class="name ic"><Icon name="grid" size={16} />{tr('Applications')}</div>
+<div class="rhead wide"><div class="name">{tr('Applications')}<span class="info" tabindex="0" role="img" data-tip={tr("Choisis dans quels programmes le clic automatique agit : « Toutes » clique partout, « Liste blanche » seulement dans les programmes de la liste, « Liste noire » jamais dedans.")} aria-label={tr("Choisis dans quels programmes le clic automatique agit : « Toutes » clique partout, « Liste blanche » seulement dans les programmes de la liste, « Liste noire » jamais dedans.")}>i</span></div>
 <Segmented label={tr("Filtre d'applications")} stretch value={mode} onchange={(v) => (mode = v)}
   options={[{ value: 'off', label: tr('Toutes') }, { value: 'white', label: tr('Liste blanche') }, { value: 'black', label: tr('Liste noire') }]} /></div>
 {#if mode !== 'off'}

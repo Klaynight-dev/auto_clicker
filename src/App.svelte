@@ -13,6 +13,8 @@
   import { cubicOut } from 'svelte/easing';
   import icon from '../app-icon.svg';
   import AppFilter from './AppFilter.svelte';
+  import Ruler from './Ruler.svelte';
+  import Scope from './Scope.svelte';
   import PrefToggle from './PrefToggle.svelte';
   import AppIcon from './AppIcon.svelte';
   import { installedApps } from './apps';
@@ -51,7 +53,7 @@
   let capturing = $state<string | null>(null); // 'clic' | 'm:<id>' (touche d'une macro) | 's:<n>' (action « touche » de la macro courante)
   let hkErr = $state('');
   let arming = $state(0); // secondes restantes avant la capture d'un point
-  let picking = $state<'click' | 'timer' | null>(null); // capture d'un point : la fenêtre se réduit comme en mode épinglé
+  let picking = $state<'click' | 'timer' | 'screen' | null>(null); // capture d'un point : la fenêtre se réduit comme en mode épinglé
   let corner = $state<string>(saved.corner ?? 'br');
   let pinned = $state(false);
   let menu = $state(false); // popover de la touche du clic
@@ -83,9 +85,12 @@
     bgErr = '';
     try { const d = await invoke<string | null>('pick_image'); if (d) bg = d; } catch { bgErr = tr('Image trop lourde (3 Mo max).'); }
   }
-  let hold = $state<boolean>(saved.hold ?? false); // raccourci maintenu = clique, relâché = s'arrête
+  let hold = $state<boolean>(saved.hold ?? false); // maintenu = clique, relâché = s'arrête
+  let holdBy = $state<'key' | 'mouse'>(saved.holdBy ?? 'key'); // ce qu'on maintient : le raccourci, ou le bouton de la souris choisi
   let prefs = $state(false);
   $effect(() => { invoke('set_tray', { on: tray }); });
+  // Maintenir la souris : le bouton surveillé est celui que le clic automatique envoie.
+  $effect(() => { invoke('set_hold_mouse', { button: hold && holdBy === 'mouse' ? ['left', 'middle', 'right'].indexOf(cfg.button) : null }).catch(() => {}); });
   // Thème : Auto suit Windows ; Clair/Sombre forcent la palette (data-theme, lu par app.css).
   let theme = $state<'auto' | 'light' | 'dark'>(saved.theme ?? 'auto');
   // Les classes .light/.dark sont celles que la lib Kotbo UI lit : sans elles, Windows en sombre + thème Clair = fond sombre, cartes claires.
@@ -125,7 +130,7 @@
   invoke<boolean>('autostart_get').then((v) => (autostart = v)).catch(() => {});
   const setAutostart = (v: boolean) => { autostart = v; invoke('autostart_set', { on: v }).catch(() => (autostart = !v)); };
   $effect(() => {
-    const json = JSON.stringify({ macros, sel, hk, corner, profiles, active, tray, hold, theme, seen, bg, bgDim, lang: L.pref });
+    const json = JSON.stringify({ macros, sel, hk, corner, profiles, active, tray, hold, holdBy, theme, seen, bg, bgDim, lang: L.pref });
     try { localStorage.setItem('ac', json); } catch { /* image trop grosse pour le localStorage : le fichier de préférences suffit */ } // copie de secours si le fichier est inaccessible
     invoke('save_store', { data: json }).catch(() => {});
   });
@@ -179,7 +184,7 @@
   // Une seule exécution à la fois : « clic » ou l'id d'une macro.
   // « Maintenir pour cliquer » : réglage du clic, et un par macro.
   const idOf = (name: string) => (name === 'clic' ? 'clic' : name.slice(2));
-  const holdOf = (id: string) => (id === 'clic' ? hold : !!macros.find((m) => m.id === id)?.hold);
+  const holdOf = (id: string) => (id === 'clic' ? hold && holdBy === 'key' : !!macros.find((m) => m.id === id)?.hold);
   const toggle = (target: string = 'clic') => {
     if (running) return invoke('stop');
     prog = null;
@@ -275,7 +280,10 @@
   function endPick(p?: [number, number] | null) {
     clearInterval(timer);
     invoke('cancel_pick');
-    if (p) cur?.steps.push({ type: 'click', x: p[0], y: p[1], button: 'left' });
+    if (p && pickCfg) [cfg.x, cfg.y, cfg.fixed] = [p[0], p[1], true];
+    else if (p) cur?.steps.push({ type: 'click', x: p[0], y: p[1], button: 'left' });
+    if (pickCfg) corner = keepCorner;
+    pickCfg = false;
     picking = null;
     setPin(false);
   }
@@ -317,44 +325,42 @@
   const SPEEDS = [['400', 'Lent'], ['133', 'Normal'], ['74', 'Rapide'], ['40', 'Turbo']] as const;
   const STYLES = { none: [0, 0, false], light: [10, 1, true], natural: [20, 2, true], strong: [40, 6, true] } as const;
   let editInt = $state(false), editHum = $state(false), editPos = $state(false);
-  const speed = $derived(!editInt && SPEEDS.some(([v]) => +v === totalMs) ? String(totalMs) : 'custom');
+  const presets = $derived(SPEEDS.map(([v, l]) => [tr(l), +v] as const));
   const style = $derived(!editHum && Object.entries(STYLES).find(([, v]) => v[0] === cfg.intervalJitter && v[1] === cfg.posJitter && v[2] === cfg.pauses)?.[0] || 'custom');
-  function setSpeed(v: string) {
-    if (running) return;
-    editInt = v === 'custom';
-    if (!editInt) Object.assign(cfg, { hours: 0, mins: 0, secs: 0, millis: +v });
-  }
+  const setMs = (ms: number) => { if (!running) Object.assign(cfg, { hours: 0, mins: 0, secs: 0, millis: ms }); };
   function setStyle(v: string) {
     if (running) return;
     editHum = v === 'custom';
     if (!editHum) [cfg.intervalJitter, cfg.posJitter, cfg.pauses] = STYLES[v as keyof typeof STYLES];
   }
   // Ce que le réglage change concrètement, avec les chiffres de l'intervalle choisi.
-  const humanNote = $derived.by(() => {
-    const j = cfg.intervalJitter / 100, ms = (v: number) => `${Math.round(v)} ms`;
-    if (!cfg.intervalJitter && !cfg.posJitter) return tr('Aucune variation : chaque clic tombe pile toutes les {0}.', readout);
+  const noteOf = (ij: number, pj: number, pauses: boolean) => {
+    const j = ij / 100, ms = (v: number) => `${Math.round(v)} ms`;
+    if (!ij && !pj) return tr('Aucune variation : chaque clic tombe pile toutes les {0}.', readout);
     return [
-      cfg.intervalJitter ? tr('Chaque clic arrive après {0} à {1} au lieu de {2} fixes.', ms(totalMs * (1 - j)), ms(totalMs * (1 + j)), readout) : '',
-      cfg.fixed && cfg.posJitter ? tr("Le point visé bouge d'environ ± {0} px.", cfg.posJitter) : '',
-      cfg.pauses && totalMs >= 200 ? tr('De courtes pauses se glissent de temps en temps.') : '',
+      ij ? tr('Chaque clic arrive après {0} à {1} au lieu de {2} fixes.', ms(totalMs * (1 - j)), ms(totalMs * (1 + j)), readout) : '',
+      cfg.fixed && pj ? tr("Le point visé bouge d'environ ± {0} px.", pj) : '',
+      pauses && totalMs >= 200 ? tr('De courtes pauses se glissent de temps en temps.') : '',
     ].filter(Boolean).join(' ');
-  });
-  // Fermer le réglage précis : on retombe sur le préréglage le plus proche des valeurs saisies.
-  function closeSpeed() {
-    const near = SPEEDS.reduce((a, b) => (Math.abs(+b[0] - totalMs) < Math.abs(+a[0] - totalMs) ? b : a));
-    setSpeed(near[0]);
-  }
+  };
   function closeStyle() {
     const near = Object.entries(STYLES).reduce((a, b) => (Math.abs(b[1][0] - cfg.intervalJitter) < Math.abs(a[1][0] - cfg.intervalJitter) ? b : a));
     setStyle(near[0]);
   }
-  async function pick() {
-    const p = await invoke<[number, number] | null>('cursor');
-    if (p) [cfg.x, cfg.y, cfg.fixed] = [p[0], p[1], true];
-  }
+  // Capture du point fixe du clic : même compte à rebours de 3 s que pour une macro, sinon le curseur serait encore sur le bouton.
+  // Capture de l'écran (sans la fenêtre de l'appli) prise au moment du choix : elle sert d'aperçu de l'endroit où ça va cliquer.
+  type Shot = { url: string; x: number; y: number; w: number; h: number };
+  let shot = $state<Shot | null>(null);
+  let pickCfg = false, keepCorner = corner;
+  function pick() {
+    pickCfg = true; keepCorner = corner; corner = 'br';
+    picking = 'screen';
+    setPin(true);
+    invoke<Shot | null>('pick_screen').then((r) => { if (r) shot = r; }, () => endPick());
+  } // fenêtre réduite en bas à droite pendant la capture
   const dot = $derived({
-    x: Math.min(100, Math.max(0, (cfg.x / (screen.width * devicePixelRatio)) * 100)),
-    y: Math.min(100, Math.max(0, (cfg.y / (screen.height * devicePixelRatio)) * 100)),
+    x: Math.min(100, Math.max(0, ((cfg.x - (shot?.x ?? 0)) / (shot?.w ?? screen.width * devicePixelRatio)) * 100)),
+    y: Math.min(100, Math.max(0, ((cfg.y - (shot?.y ?? 0)) / (shot?.h ?? screen.height * devicePixelRatio)) * 100)),
   });
 
   const win = getCurrentWindow();
@@ -472,6 +478,12 @@
       listen<boolean>('running', (e) => { running = e.payload; if (!e.payload) prog = null; }),
       listen<string>('hotkey', (e) => { const id = idOf(e.payload); if (!capturing && !(holdOf(id) && running)) toggle(id); }),
       listen<string>('hotkey_up', (e) => { const id = idOf(e.payload); if (holdOf(id) && running && (runningMacro ?? 'clic') === id) invoke('stop'); }),
+      // Fenêtre au premier plan : un clic dans l'appli elle-même ne lance rien.
+      listen<boolean>('mouse_hold', (e) => {
+        if ((document.hasFocus() && tab !== 'test') || capturing) return;
+        if (e.payload && !running) toggle('clic');
+        else if (!e.payload && running && (runningMacro ?? 'clic') === 'clic') invoke('stop');
+      }),
       listen<[number, number]>('picked', (e) => endPick(e.payload)),
       listen<[number, number]>('step', (e) => (prog = e.payload)),
     ];
@@ -489,6 +501,7 @@
 {#snippet keycap(id: string, key: string)}
   <button class="keycap" class:on={capturing === id} onclick={() => (capturing = id)} disabled={running}>
     {capturing === id ? tr(id.startsWith('s:') ? 'Touche ou clic…' : 'Appuyez sur une touche…') : keyName(key)}
+    {#if capturing !== id}<Icon name="pen" size={12} />{/if}
   </button>
 {/snippet}
 
@@ -505,7 +518,7 @@
   </header>
   {#if picking}
     <p class="pickmsg">
-      {picking === 'click' ? tr("Cliquez à l'endroit voulu. Ce clic est bloqué : la fenêtre visée ne le reçoit pas.") : tr('Placez le curseur sur le point… {0}', arming)}
+      {picking === 'screen' ? tr("Cliquez à l'endroit voulu · Échap pour annuler") : picking === 'click' ? tr("Cliquez à l'endroit voulu. Ce clic est bloqué : la fenêtre visée ne le reçoit pas.") : tr('Placez le curseur sur le point… {0}', arming)}
     </p>
     <Button variant="secondary" onclick={() => endPick()}>{tr('Annuler')}</Button>
   {:else}
@@ -525,7 +538,6 @@
       </div>
     {/if}
     <button class="go" class:stop={running} onclick={() => toggle(target)}>
-      <span class="halo"></span>
       {tr(running ? 'Arrêter' : 'Démarrer')} <kbd>{keyName(tab === 'macro' && cur ? cur.key : hk.clic)}</kbd>
     </button>
   {/if}
@@ -570,7 +582,7 @@
     <button class="upd" aria-haspopup="dialog" onclick={() => { pmenu = false; prefs = true; }}>{tr('Préférences')}</button>
     <button class="upd" class:avail={upd === 'available'} onclick={upd === 'available' ? install : check}
       disabled={upd === 'checking' || upd === 'installing'}>{updLabel}</button>
-    <button class="ibtn pinbtn" class:going={pinning} aria-label={tr('Épingler')} title={tr('Épingler en petit, par-dessus les autres fenêtres')} onclick={goPin}><Icon name="tack" size={16} /></button>
+    <button class="ibtn pinbtn" class:going={pinning} aria-label={tr('Épingler')} data-tip={tr('Épingler en petit, par-dessus les autres fenêtres')} onclick={goPin}><Icon name="tack" size={16} /></button>
     <div class="win">
       <button aria-label={tr('Réduire')} onclick={() => win.minimize()}>
         <svg viewBox="0 0 12 12"><path d="M2 6h8" /></svg>
@@ -582,7 +594,7 @@
   </header>
 
   {#if prefs}
-  <main class="page prefspage">
+  <main class="page prefspage" in:fly={{ y: 16, duration: 300, easing: cubicOut }} out:fly={{ y: 10, duration: 200, easing: cubicOut }}>
     <div class="pcol">
       <div class="phead"><button class="pillbtn" onclick={() => (prefs = false)}>{tr('← Retour')}</button><h2>{tr('Préférences')}</h2></div>
   <PrefToggle icon="ext" name={tr('Zone de notification')} hint={tr("Fermer la fenêtre la garde en arrière-plan, avec une icône près de l'horloge. Désactivé : fermer quitte l'application.")} checked={tray} onToggle={(v) => (tray = v)} label={tr("Garder l'application dans la zone de notification")} />
@@ -638,17 +650,23 @@
   </div>
     </div>
   </main>
-  {:else}
-  <div class="viewport"><div class="track" style="--i:{TABS.indexOf(tab)}">
-  <main class="page" inert={tab !== 'clic'}>
-      <section class="col">
-        <div class="panel card d0">
+  {/if}
+  <div class="viewport" inert={prefs}><div class="track" style="--i:{TABS.indexOf(tab)}">
+  <main class="page clic" inert={tab !== 'clic'}>
+      <section class="col l">
+        <div class="panel card d0 cad">
+          <div class="phead">
+            <b>{tr('Cadence')}</b>
+            <button class="link" onclick={() => (editInt = !editInt)} disabled={running}>
+              {tr(editInt ? '‹ Revenir à la règle' : 'Régler l’intervalle précisément ›')}
+            </button>
+          </div>
           <div class="big">
             <strong class="tnum">{heroNum}</strong>
             <span>{heroUnit}</span>
             {#if totalMs > 0}<em class="tnum">{tr('1 clic / {0}', readout)}</em>{/if}
           </div>
-          {#if speed === 'custom'}
+          {#if editInt}
             <div class="units" in:fly={{ y: 6, duration: 180 }}>
               <FormInput type="number" label={tr('Heures')} bind:value={cfg.hours} disabled={running} />
               <FormInput type="number" label={tr('Minutes')} bind:value={cfg.mins} disabled={running} />
@@ -656,22 +674,16 @@
               <FormInput type="number" label={tr('Millisecondes')} bind:value={cfg.millis} disabled={running} />
             </div>
           {:else}
-            <div class="tiles" in:fly={{ y: 6, duration: 180 }}>
-              {#each SPEEDS as [v, label]}
-                <button class="tile" class:on={speed === v} onclick={() => setSpeed(v)} disabled={running}>
-                  <b>{tr(label)}</b><span class="tnum">{fr(1000 / +v)}/s</span>
-                </button>
-              {/each}
+            <div class="cadbody" in:fly={{ y: 6, duration: 180 }}>
+              <Ruler ms={totalMs} {presets} onchange={setMs} disabled={running} label={tr('Cadence en clics par seconde')} />
+              <Scope ms={totalMs} jitter={cfg.intervalJitter} {running} />
             </div>
           {/if}
-          <button class="link" onclick={() => (speed === 'custom' ? closeSpeed() : setSpeed('custom'))} disabled={running}>
-            {tr(speed === 'custom' ? '‹ Revenir aux préréglages' : 'Régler l’intervalle précisément ›')}
-          </button>
         </div>
 
         <div class="panel card d1">
           <div class="phead">
-            <b class="ic"><Icon name="pen" size={16} />{tr('Rendu humain')}</b>
+            <b>{tr('Rendu humain')}</b>
             <Button variant="secondary" size="sm" onclick={() => (style === 'custom' ? closeStyle() : setStyle('custom'))} disabled={running}>{tr(style === 'custom' ? 'Terminé' : 'Modifier')}</Button>
           </div>
           {#if style === 'custom'}
@@ -692,36 +704,40 @@
           {:else}
             <div in:fly={{ y: 6, duration: 180 }}>
               <Segmented label="Style" stretch value={style} onchange={setStyle}
-                options={[{ value: 'none', label: tr('Aucun') }, { value: 'light', label: tr('Léger') }, { value: 'natural', label: tr('Naturel') }, { value: 'strong', label: tr('Lourd') }]} />
+                options={([['none', 'Aucun'], ['light', 'Léger'], ['natural', 'Naturel'], ['strong', 'Lourd']] as const).map(([value, l]) => ({ value, label: tr(l), hint: noteOf(...STYLES[value]) }))} />
             </div>
           {/if}
-          <p class="fnote">{humanNote}</p>
         </div>
       </section>
 
       <section class="col">
         <SectionCard flush class="rows card d2">
           <div class="row">
-            <div class="name ic"><Icon name="mouseL" size={16} />{tr('Bouton de la souris')}</div>
-            <div class="tiles three flat">
-              {#each [['left', tr('Gauche'), 'mouseL'], ['middle', tr('Milieu'), 'mouseM'], ['right', tr('Droit'), 'mouseR']] as const as [v, l, ic]}
-                <button class="tile" class:on={cfg.button === v} onclick={() => (cfg.button = v)} disabled={running}><Icon name={ic} size={20} /><b>{l}</b></button>
-              {/each}
-            </div>
+            <div class="name">{tr('Bouton de la souris')}</div>
+            <Segmented label={tr('Bouton de la souris')} stretch value={cfg.button} onchange={(v) => (cfg.button = v)}
+              options={[{ value: 'left', label: tr('Gauche') }, { value: 'middle', label: tr('Milieu') }, { value: 'right', label: tr('Droit') }]} />
           </div>
           <div class="row inline">
-            <div><div class="name ic"><Icon name="mouseM" size={16} />{tr('Double clic')}</div></div>
+            <div><div class="name">{tr('Double clic')}</div></div>
             <ToggleSwitch checked={cfg.double} onToggle={(v) => (cfg.double = v)} ariaLabel={tr('Double clic')} disabled={running} />
           </div>
-          <div class="row inline">
-            <div><div class="name ic"><Icon name="mouseL" size={16} />{tr('Maintenir pour cliquer')}</div><div class="hint">{tr("Le clic tourne tant que le raccourci est enfoncé et s'arrête dès que tu le relâches.")}</div></div>
-            <ToggleSwitch checked={hold} onToggle={(v) => (hold = v)} ariaLabel={tr('Cliquer uniquement tant que le raccourci est maintenu')} />
+          <div class="row">
+            <div class="row inline" style="padding:0;border:0">
+              <div class="name">{tr('Maintenir pour cliquer')}<span class="info" tabindex="0" role="img" data-tip={tr("Le clic tourne tant que tu maintiens le raccourci ou le bouton de la souris, et s'arrête dès que tu le relâches.")} aria-label={tr("Le clic tourne tant que tu maintiens le raccourci ou le bouton de la souris, et s'arrête dès que tu le relâches.")}>i</span></div>
+              <ToggleSwitch checked={hold} onToggle={(v) => (hold = v)} ariaLabel={tr('Cliquer uniquement tant que le raccourci ou le bouton de la souris est maintenu')} />
+            </div>
+            {#if hold}
+              <div transition:slide={{ duration: 280, easing: cubicOut }}>
+                <Segmented label={tr('Ce qu’on maintient')} stretch value={holdBy} onchange={(v) => (holdBy = v)}
+                  options={[{ value: 'key', label: tr('Le raccourci') }, { value: 'mouse', label: tr('Le bouton de la souris') }]} />
+              </div>
+            {/if}
           </div>
           <div class="row">
             <AppFilter bind:mode={cfg.appMode} bind:apps={cfg.apps} disabled={running} />
           </div>
           <div class="row">
-            <div class="rhead"><div class="name ic"><Icon name="clock" size={16} />{tr('Répétition')}</div>
+            <div class="rhead"><div class="name">{tr('Répétition')}</div>
             <Segmented label={tr('Répétition')} stretch value={cfg.repeat === null ? 'inf' : 'n'}
               onchange={(v) => (cfg.repeat = v === 'inf' ? null : 1)}
               options={[{ value: 'inf', label: tr("Jusqu'à l'arrêt") }, { value: 'n', label: tr('Nombre de fois') }]} /></div>
@@ -732,12 +748,12 @@
             {/if}
           </div>
           <div class="row">
-            <div class="rhead"><div class="name ic"><Icon name="pin" size={16} />{tr('Où cliquer')}</div>
+            <div class="rhead"><div class="name">{tr('Où cliquer')}</div>
             <Segmented label={tr('Position')} stretch value={cfg.fixed ? 'fixed' : 'current'} onchange={(v) => (cfg.fixed = v === 'fixed')}
               options={[{ value: 'current', label: tr('Sous le curseur') }, { value: 'fixed', label: tr('Position fixe') }]} /></div>
             {#if cfg.fixed}
               <div class="where" transition:slide={{ duration: 280, easing: cubicOut }}>
-                <div class="screen"><i style="left:{dot.x}%;top:{dot.y}%"></i></div>
+                <div class="screen" style="aspect-ratio:{shot ? shot.w / shot.h : 104 / 64};{shot ? `background-image:url(${shot.url})` : ''}"><i style="left:{dot.x}%;top:{dot.y}%"></i></div>
                 <div class="wcol">
                   {#if editPos}
                     <div class="xy">
@@ -816,7 +832,7 @@
                 <input class="ainp num" type="number" min="1" aria-label={tr('Durée (ms)')} bind:value={a.ms} disabled={running} /><span class="unit">ms</span>
               {:else if a.type === 'text'}
                 <input class="ainp grow" placeholder={tr('Texte à écrire')} aria-label={tr('Texte')} bind:value={a.text} disabled={running} />
-                <label class="chk"><input type="checkbox" bind:checked={a.enter} disabled={running} />{tr('Entrée')}</label>
+                <span class="chk">{tr('Entrée')}<ToggleSwitch size="sm" checked={a.enter} onToggle={(v) => (a.enter = v)} ariaLabel={tr('Entrée')} disabled={running} /></span>
               {:else if a.type === 'key'}
                 <span class="lbl">{tr('Touche')}</span>
                 {@render keycap('s:' + i, a.combo)}
@@ -849,7 +865,7 @@
             {/if}
           </div>
           <div class="rep">
-            <label class="chk" title={tr("Tourne tant que la touche de la macro est maintenue, et s'arrête dès qu'elle est relâchée.")}><input type="checkbox" bind:checked={cur.hold} disabled={running} />{tr('Maintenir pour lancer')}</label>
+            <span class="chk" title={tr("Tourne tant que la touche de la macro est maintenue, et s'arrête dès qu'elle est relâchée.")}>{tr('Maintenir pour lancer')}<ToggleSwitch size="sm" checked={!!cur.hold} onToggle={(v) => (cur.hold = v)} ariaLabel={tr('Maintenir pour lancer')} disabled={running} /></span>
             {#if cur.mode === 'n'}<input class="ainp num" type="number" min="1" aria-label={tr('Nombre de fois')} bind:value={cur.n} disabled={running} />{/if}
             <Segmented label={tr('Répétition')} value={cur.mode} onchange={(v) => (cur.mode = v)}
               options={[{ value: 'once', label: tr('Une fois') }, { value: 'loop', label: tr('En boucle') }, { value: 'n', label: tr('Nombre de fois') }]} />
@@ -907,18 +923,17 @@
   </main>
   </div></div>
 
-  <footer class="dock">
+  <footer class="dock" inert={prefs}>
     <span class="sum tnum">
       {#if tab === 'macro' && cur}{cur.name} · {tr(cur.steps.length > 1 ? '{0} actions' : '{0} action', cur.steps.length)}
       {:else if tab === 'test'}{tr('Cible {0} clics/s · mesuré {1} clics/s', rate ? fr(rate) : '–', st ? fr(st.cps) : '–')}
-      {:else}{rateLabel}{/if}
+      {:else}<b>{tr(MOUSE[['left', 'middle', 'right'].indexOf(cfg.button)])}</b> · {rateLabel}<br>{cfg.intervalJitter ? tr('variation ± {0} %', cfg.intervalJitter) : tr('intervalle régulier')} · {cfg.fixed ? `X ${cfg.x} · Y ${cfg.y}` : tr('sous le curseur')}{/if}
     </span>
     <div class="hkwrap">
       <button class="go" class:stop={running} onclick={() => toggle(target)}>
-        <span class="halo"></span>
         {tr(running ? 'Arrêter' : 'Démarrer')} <kbd>{keyName(tab === 'macro' && cur ? cur.key : hk.clic)}</kbd>
         {#if tab !== 'macro'}
-          <span class="chev" role="button" tabindex="0" aria-label={tr('Touche du clic')} aria-expanded={menu}
+          <span class="chev" role="button" tabindex="0" aria-label={tr('Touche du clic')} data-tip={tr('Changer la touche de démarrage')} aria-expanded={menu}
             onclick={(e) => { e.stopPropagation(); menu = !menu; }} onkeydown={(e) => e.key === 'Enter' && (e.stopPropagation(), (menu = !menu))}>
             <svg viewBox="0 0 12 12"><path d="M2.5 7.5L6 4l3.5 3.5" /></svg>
           </span>
@@ -926,13 +941,12 @@
       </button>
       {#if menu && tab !== 'macro'}
         <div class="hkmenu" transition:fly={{ y: 6, duration: 220, easing: cubicOut }}>
-          <div class="hint">{hkErr || tr('Touche pour démarrer et arrêter, même en arrière-plan. Chaque macro a la sienne.')}</div>
-          <div class="hkrow"><span>{tr('Clic')}</span>{@render keycap('clic', hk.clic)}</div>
+          {#if hkErr}<div class="hint">{hkErr}</div>{/if}
+          <div class="hkrow"><span>{tr('Touche')}</span>{@render keycap('clic', hk.clic)}</div>
         </div>
       {/if}
     </div>
   </footer>
-  {/if}
 </div>
 {/if}
 
