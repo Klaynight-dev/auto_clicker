@@ -3,6 +3,10 @@
 Source unique des notes de version : elle est affichée dans l'appli après une mise à jour et reprise telle quelle dans la release GitHub.
 Une section par version, la plus récente en premier : `## x.y.z · AAAA-MM-JJ`, puis une puce par nouveauté.
 
+## 0.3.2 · 2026-12-16
+- Correction : dans la liste blanche ou noire, « Applications » et « Détecter » ne recouvrent plus toute la fenêtre.
+- Site : captures et vidéos refaites avec la nouvelle interface, avec la cadence à la règle et le voile de capture.
+
 ## 0.3.1 · 2026-12-14
 - Nouveau look : la page Clic reprend les couleurs de Tafac (sable et cacao en clair, brun-noir chaud en sombre) et sa police SN Pro.
 - La cadence se règle en tirant une règle de 1 à 100 clics par seconde, avec un aperçu des clics sur 2 secondes qui montre aussi le rendu humain.
