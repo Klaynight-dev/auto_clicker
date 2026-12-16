@@ -386,9 +386,9 @@ html { background: var(--background); }
 .applist { display: grid; gap: 1px; max-height: 11rem; overflow-y: auto; }
 .aitem { display: flex; align-items: center; justify-content: flex-start; gap: 0.6rem; padding: 0.3rem 0.4rem; border-radius: 10px; text-align: left; font-size: 0.85rem; }
 .aitem .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.aitem.pick { border: 0; background: none; font: inherit; font-size: 0.85rem; color: var(--on-surface); cursor: pointer; }
-.aitem.pick:hover:not(:disabled) { background: var(--surface-container); }
-.aitem.pick:disabled { opacity: 0.45; cursor: default; }
+.aitem.choose { border: 0; background: none; font: inherit; font-size: 0.85rem; color: var(--on-surface); cursor: pointer; }
+.aitem.choose:hover:not(:disabled) { background: var(--surface-container); }
+.aitem.choose:disabled { opacity: 0.45; cursor: default; }
 .afbody { display: grid; gap: 0.5rem; }
 .aadd { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
 .aadd .ainp { flex: 1; min-width: 8rem; }

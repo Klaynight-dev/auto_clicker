@@ -24,7 +24,7 @@
   <div class="applist">
   {#each shown as it, i (it.path)}
     {#if onpick}
-      <button class="aitem pick" onclick={() => onpick(it.path)} disabled={disabled || it.off}><AppIcon path={it.path} /><span class="name">{it.name}</span></button>
+      <button class="aitem choose" onclick={() => onpick(it.path)} disabled={disabled || it.off}><AppIcon path={it.path} /><span class="name">{it.name}</span></button>
     {:else}
       <div class="aitem">
         <AppIcon path={it.path} /><span class="name">{it.name}</span>
