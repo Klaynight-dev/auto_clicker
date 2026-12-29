@@ -337,6 +337,6 @@
 
 <ImportDialog />
 
-<Modal bind:open={newsOpen} title={tr("Nouveautés")} size="lg">
+<Modal bind:open={newsOpen} title={tr("Nouveautés")} size="md">
   <News list={news} />
 </Modal>
