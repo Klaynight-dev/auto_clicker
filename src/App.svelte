@@ -1,4 +1,5 @@
 <script lang="ts">
+  import News from './News.svelte';
   import { Modal } from '@kotbo/ui';
   import { getVersion } from '@tauri-apps/api/app';
   import { versions } from './changelog';
@@ -72,11 +73,6 @@
   // Nouveautés : à la première ouverture d'une nouvelle version, on liste ce qui a changé depuis la dernière version vue.
   let news = $state<typeof versions>([]);
   let newsOpen = $state(false);
-  // Chaque puce du changelog devient une carte : « Correction : » et « Site : » deviennent une pastille, le reste est une nouveauté.
-  const tagOf = (it: string) => {
-    const m = it.match(/^(Correction|Site) : (.*)$/);
-    return m ? { k: m[1] === 'Site' ? 'site' : 'fix', label: m[1] === 'Site' ? 'Site' : 'Correction', text: m[2] } : { k: 'new', label: 'Nouveau', text: it };
-  };
   const showNews = (list: typeof versions) => { news = list; newsOpen = list.length > 0; };
   getVersion().then((cur) => {
     if (cur === S.seen) return;
@@ -342,10 +338,5 @@
 <ImportDialog />
 
 <Modal bind:open={newsOpen} title={tr("Nouveautés")} size="md">
-  {#each news as n (n.v)}
-    <section class="news">
-      <h3>{tr('Version {0}', n.v)}<small>{n.date}</small></h3>
-      <ul>{#each n.items as it}{@const t = tagOf(it)}<li><span class="tag {t.k}">{tr(t.label)}</span><span>{t.text}</span></li>{/each}</ul>
-    </section>
-  {/each}
+  <News list={news} />
 </Modal>

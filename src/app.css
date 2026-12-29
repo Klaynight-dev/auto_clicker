@@ -373,13 +373,18 @@ input { user-select: text; }
 .tabs.off .thumb { opacity: 0; }
 .upd[aria-pressed='true'] { background: var(--surface-container-highest); color: var(--on-surface); }
 .pcol .prow { padding: 0.7rem 0.9rem; border-radius: 16px; background: var(--surface-container-lowest); border: 1px solid var(--outline-variant); }
-.news h3 { margin: 0 0 0.4rem; font-size: 0.95rem; } .news h3 small { margin-left: 0.5rem; font-weight: 400; font-size: 0.72rem; color: var(--on-surface-variant); }
-.news ul { margin: 0 0 1.1rem; padding: 0; list-style: none; display: grid; gap: 0.4rem; font-size: 0.85rem; }
-.news li { display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.55rem 0.7rem; border-radius: 10px; background: var(--surface-container-low); border: 1px solid var(--outline-variant, transparent); line-height: 1.35; }
-.news .tag { display: inline-block; flex: none; width: auto; height: auto; min-width: 0; text-align: center; padding: 0.15rem 0.5rem; margin-top: 0.05rem; border-radius: 999px; font-size: 0.68rem; font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase; }
-.news .tag.new { background: var(--primary-container-color); color: var(--primary-color); }
-.news .tag.fix { background: color-mix(in srgb, var(--error-color) 16%, transparent); color: var(--error-color); }
-.news .tag.site { background: var(--surface-container-highest); color: var(--on-surface-variant); }
+.news + .news { margin-top: 1.4rem; padding-top: 1.1rem; border-top: 1px solid var(--outline-variant); }
+.news h3 { display: flex; align-items: baseline; justify-content: space-between; margin: 0 0 0.2rem; font-size: 1.05rem; }
+.news h3 small { font-weight: 400; font-size: 0.75rem; color: var(--on-surface-variant); }
+.news h4 { display: flex; align-items: center; gap: 0.4rem; margin: 0.9rem 0 0.45rem; font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--on-surface-variant); }
+.news h4.new { color: var(--primary-color); }
+.news ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.35rem; font-size: 0.85rem; line-height: 1.4; }
+.news li b { display: block; font-weight: 600; }
+.news li span { color: var(--on-surface-variant); }
+.news ul.new li, .news ul.better li { padding: 0.55rem 0.8rem; border-radius: 12px; background: var(--surface-container-low); }
+.news ul.new li:not(:has(b)) span { color: var(--on-surface); }
+.news ul.fix li, .news ul.site li { position: relative; padding-left: 0.95rem; }
+.news ul.fix li::before, .news ul.site li::before { content: ''; position: absolute; left: 0.15rem; top: 0.5em; width: 4px; height: 4px; border-radius: 50%; background: var(--on-surface-variant); }
 
 /* Barres de défilement : fines, sans flèches, aux couleurs du thème (scrollbar-width désactiverait ces règles). */
 ::-webkit-scrollbar { width: 10px; height: 10px; }
