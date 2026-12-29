@@ -3,6 +3,13 @@
 Source unique des notes de version : elle est affichée dans l'appli après une mise à jour et reprise telle quelle dans la release GitHub.
 Une section par version, la plus récente en premier : `## x.y.z · AAAA-MM-JJ`, puis une puce par nouveauté.
 
+## 0.5.0 · 2026-12-29
+- Langues : l’espagnol, l’allemand et le portugais du Brésil rejoignent le français et l’anglais.
+- Installeur : disponible dans les mêmes cinq langues.
+- Amélioration : les menus des profils, des actions et de l’enregistreur se ferment avec Échap ou un clic à côté.
+- Correction : les désinstalleurs en allemand, espagnol ou portugais ne sont plus proposés dans la liste des applications.
+- Site : disponible dans les cinq langues, avec un sélecteur en haut de page.
+
 ## 0.4.0 · 2026-12-29
 - Enregistreur : rejouez vos clics, molette et clavier en macro.
 - Nouvelles actions : molette, glisser, déplacer, attendre une couleur.
