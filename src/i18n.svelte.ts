@@ -45,7 +45,7 @@ const EN: Record<string, string> = {
   "Lancer l'application au démarrage de Windows": 'Launch the app when Windows starts',
   'Thème': 'Theme', "Thème d'affichage": 'Display theme', 'Auto': 'Auto', 'Clair': 'Light', 'Sombre': 'Dark',
   'Langue': 'Language', "Langue de l'interface": 'Interface language',
-  'Nouveautés': "What's new", 'Amélioré': 'Improved', 'Corrigé': 'Fixed', 'Voir': 'View',
+  'Nouveautés': "What's new", 'Masquer les détails': 'Hide details', 'Voir {0} autres changements': 'See {0} more changes', 'Améliorations': 'Improvements', 'Corrections': 'Fixes', 'Voir': 'View',
   'Stockage des données': 'Data storage',
   'Profils, macros et préférences sont enregistrés dans ce dossier.': 'Profiles, macros and preferences are saved in this folder.',
   'Changer…': 'Change…', 'Par défaut': 'Default',
