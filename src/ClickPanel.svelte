@@ -9,13 +9,12 @@
 </script>
 
 <script lang="ts">
-  import { SectionCard, ToggleSwitch, FormInput, Button } from '@kotbo/ui';
+  import { SectionCard, ToggleSwitch, FormInput, Button, SlidingTabs } from '@kotbo/ui';
   import { fly, slide } from 'svelte/transition';
   import AppFilter from './AppFilter.svelte';
   import Icon from './Icon.svelte';
   import Ruler from './Ruler.svelte';
   import Scope from './Scope.svelte';
-  import Segmented from './Segmented.svelte';
   import { S, ui, fr, totalMs as total, readout as label, rate as cps } from './state.svelte';
   import { pin, pick } from './pin.svelte';
   import { tr } from './i18n.svelte';
@@ -116,8 +115,8 @@
         </div>
       {:else}
         <div in:fly={{ y: 6, duration: 180 }}>
-          <Segmented label="Style" stretch value={style} onchange={setStyle}
-            options={([['none', 'Aucun'], ['light', 'Léger'], ['natural', 'Naturel'], ['strong', 'Lourd']] as const).map(([value, l]) => ({ value, label: tr(l), hint: noteOf(...STYLES[value]) }))} />
+          <SlidingTabs label={tr('Style')} stretch value={style} onchange={setStyle}
+            options={([['none', 'Aucun'], ['light', 'Léger'], ['natural', 'Naturel'], ['strong', 'Lourd']] as const).map(([value, l]) => ({ value, label: tr(l), title: noteOf(...STYLES[value]) }))} />
         </div>
       {/if}
     </div>
@@ -127,7 +126,7 @@
     <SectionCard flush class="rows card d2">
       <div class="row">
         <div class="name">{tr('Bouton de la souris')}</div>
-        <Segmented label={tr('Bouton de la souris')} stretch value={cfg.button} onchange={(v) => (cfg.button = v)}
+        <SlidingTabs label={tr('Bouton de la souris')} stretch value={cfg.button} onchange={(v) => (cfg.button = v)}
           options={[{ value: 'left', label: tr('Gauche') }, { value: 'middle', label: tr('Milieu') }, { value: 'right', label: tr('Droit') }]} />
       </div>
       <div class="row inline">
@@ -141,7 +140,7 @@
         </div>
         {#if S.hold}
           <div transition:slide={{ duration: 280, easing: cubicOut }}>
-            <Segmented label={tr('Ce qu’on maintient')} stretch value={S.holdBy} onchange={(v) => (S.holdBy = v)}
+            <SlidingTabs label={tr('Ce qu’on maintient')} stretch value={S.holdBy} onchange={(v) => (S.holdBy = v)}
               options={[{ value: 'key', label: tr('Le raccourci') }, { value: 'mouse', label: tr('Le bouton de la souris') }]} />
           </div>
         {/if}
@@ -151,7 +150,7 @@
       </div>
       <div class="row">
         <div class="rhead"><div class="name">{tr('Répétition')}</div>
-        <Segmented label={tr('Répétition')} stretch value={cfg.repeat === null ? 'inf' : 'n'}
+        <SlidingTabs label={tr('Répétition')} stretch value={cfg.repeat === null ? 'inf' : 'n'}
           onchange={(v) => (cfg.repeat = v === 'inf' ? null : 1)}
           options={[{ value: 'inf', label: tr("Jusqu'à l'arrêt") }, { value: 'n', label: tr('Nombre de fois') }]} /></div>
         {#if cfg.repeat !== null}
@@ -175,7 +174,7 @@
       </div>
       <div class="row">
         <div class="rhead"><div class="name">{tr('Où cliquer')}</div>
-        <Segmented label={tr('Position')} stretch value={cfg.fixed ? 'fixed' : 'current'} onchange={(v) => (cfg.fixed = v === 'fixed')}
+        <SlidingTabs label={tr('Position')} stretch value={cfg.fixed ? 'fixed' : 'current'} onchange={(v) => (cfg.fixed = v === 'fixed')}
           options={[{ value: 'current', label: tr('Sous le curseur') }, { value: 'fixed', label: tr('Position fixe') }]} /></div>
         {#if cfg.fixed}
           <div class="where" transition:slide={{ duration: 280, easing: cubicOut }}>

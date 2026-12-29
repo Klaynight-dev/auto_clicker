@@ -1,5 +1,8 @@
 // Vérification rapide : `bun run check`.
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import { APP, detect, translate, type Dict } from './locales.ts';
+import { SITE } from '../site/locales.ts';
 import { BLANK, newMacro } from './macros.ts';
 import { addBg, bgState, BG_MAX, DEFAULTS, freeName, parseImport, settingsKey, withDefaults } from './settings.ts';
 
@@ -44,3 +47,22 @@ assert.deepEqual(addBg(full, '3'), { history: full, dropped: [] });
 assert.deepEqual(addBg(full, 'new').dropped, [`${BG_MAX - 1}`]);
 assert.equal(addBg(full, 'new').history[0], 'new');
 console.log('settings: ok');
+
+// Traductions : quatre par texte, avec les mêmes {0} ; chaque texte écrit dans un tr('…') en a une.
+const holes = (s: string) => (s.match(/\{\d\}/g) ?? []).sort().join();
+function checkDict(dict: Dict) {
+  for (const [key, row] of Object.entries(dict)) {
+    assert.equal(row.length, 4, key);
+    for (const t of row) assert.ok(t && holes(t) === holes(key), `${key} → ${t}`);
+  }
+}
+for (const [dir, dict] of [['src', APP], ['site', SITE]] as const) {
+  checkDict(dict);
+  for (const f of readdirSync(dir).filter((f) => /\.(svelte|ts)$/.test(f) && !f.includes('check'))) {
+    for (const [, q, key] of readFileSync(`${dir}/${f}`, 'utf8').matchAll(/\btr\((['"])((?:(?!\1).)+)\1/g)) assert.ok(dict[key], `${dir}/${f} : ${q}${key}${q} sans traduction`);
+  }
+}
+assert.deepEqual(['fr-CA', 'es-MX', 'de-AT', 'pt-PT', 'it-IT'].map(detect), ['fr', 'es', 'de', 'pt-BR', 'en']);
+assert.equal(translate(APP, 'de', 'Touche {0}', ['F1']), 'Taste F1');
+assert.equal(translate(APP, 'fr', 'Touche {0}', ['F1']), 'Touche F1');
+console.log('i18n: ok');

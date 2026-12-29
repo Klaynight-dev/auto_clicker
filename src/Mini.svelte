@@ -6,7 +6,7 @@
   import { ACTS } from './macros';
   import { S, ui, cur as current, keyName, toggle, stopRecording } from './state.svelte';
   import { pin, setPin, endPick } from './pin.svelte';
-  import { tr } from './i18n.svelte';
+  import { tr, many } from './i18n.svelte';
 
   const win = getCurrentWindow();
   const cur = $derived(current());
@@ -48,7 +48,7 @@
           <div><span>{tr('Action {0} sur {1} · {2}', ui.prog[0] + 1, cur.steps.length, tr(ACTS[cur.steps[ui.prog[0]]?.type ?? 'wait'].label))}</span>{#if cur.mode !== 'once'}<span class="tnum">{tr('tour {0}', ui.prog[1])}{cur.mode === 'n' ? '/' + cur.n : ''}</span>{/if}</div>
           <i class="bar"><b style="width:{((ui.prog[0] + 1) / cur.steps.length) * 100}%"></b></i>
         {:else}
-          <div><span>{tr(cur.steps.length > 1 ? '{0} actions' : '{0} action', cur.steps.length)}</span><span>{tr('Touche {0}', keyName(cur.key))}</span></div>
+          <div><span>{tr(many(cur.steps.length) ? '{0} actions' : '{0} action', cur.steps.length)}</span><span>{tr('Touche {0}', keyName(cur.key))}</span></div>
         {/if}
       </div>
     {:else}

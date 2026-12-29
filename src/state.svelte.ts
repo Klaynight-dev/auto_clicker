@@ -1,7 +1,7 @@
 // État partagé entre les composants : réglages enregistrés (S), état passager de l'interface (ui) et ce qui en découle.
 import { invoke } from '@tauri-apps/api/core';
 import { legacy, newMacro, repeatOf, type Macro } from './macros';
-import { L, tr, isEn } from './i18n.svelte';
+import { L, tr, localeTag } from './i18n.svelte';
 import { DEFAULTS, withDefaults, settingsKey, bgState, addBg, type Cfg, type Profile } from './settings';
 import { bgForget } from './bg';
 export type { Profile };
@@ -106,7 +106,7 @@ export function removeBg(name: string) {
 
 export const cur = () => S.macros.find((m) => m.id === S.sel) ?? S.macros[0];
 
-export const fr = (n: number) => String(+n.toFixed(1)).replace('.', isEn() ? '.' : ',');
+export const fr = (n: number) => n.toLocaleString(localeTag(), { maximumFractionDigits: 1, useGrouping: false });
 export const MOUSE = ['Clic gauche', 'Clic milieu', 'Clic droit', 'Souris 4', 'Souris 5']; // numéros de `button` des événements souris
 export const keyName = (k: string) =>
   k ? k.split('+').map((p) => (/^Mouse\d$/.test(p) ? tr(MOUSE[+p[5]]) : p.replace(/Key|Digit/, '').replace(/^(ctrl|alt|shift)$/, (m) => m[0].toUpperCase() + m.slice(1)))).join('+') : '—';

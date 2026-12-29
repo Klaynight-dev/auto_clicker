@@ -165,7 +165,7 @@ fn set_hotkeys(keys: Vec<(String, String)>, hk: State<Hotkeys>) -> Result<(), St
             continue;
         }
         let r = key.parse::<HotKey>().map(on_layout).map_err(|e| e.to_string()).and_then(|k| {
-            if bound.iter().any(|(b, _)| *b == k) { return Err(format!("{key} : déjà utilisée par une autre action")); }
+            if bound.iter().any(|(b, _)| *b == k) { return Err(format!("in_use:{key}")); } // traduit par la page
             mgr.0.register(k).map_err(|e| format!("{key} : {e}"))?;
             bound.push((k, name));
             Ok(())
@@ -297,7 +297,7 @@ fn pick_screen_done(ok: bool, app: AppHandle) {
 /// Native "open file" dialog (programs, shortcuts, any file); None if cancelled.
 #[tauri::command]
 async fn pick_app(win: WebviewWindow) -> Option<String> {
-    let f = rfd::AsyncFileDialog::new().set_parent(&win).set_title("Choisir un programme ou un fichier").pick_file().await?;
+    let f = rfd::AsyncFileDialog::new().set_parent(&win).pick_file().await?;
     Some(f.path().to_string_lossy().into_owned())
 }
 
@@ -354,7 +354,7 @@ fn set_store_dir(dir: Option<String>, app: AppHandle) -> Result<String, String> 
 
 #[tauri::command]
 async fn pick_dir(win: WebviewWindow) -> Option<String> {
-    let f = rfd::AsyncFileDialog::new().set_parent(&win).set_title("Dossier de stockage").pick_folder().await?;
+    let f = rfd::AsyncFileDialog::new().set_parent(&win).pick_folder().await?;
     Some(f.path().to_string_lossy().into_owned())
 }
 

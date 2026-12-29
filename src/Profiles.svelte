@@ -4,16 +4,15 @@
 </script>
 
 <script lang="ts">
-  import { Button } from '@kotbo/ui';
+  import { AdaptivePopover, Button } from '@kotbo/ui';
   import { invoke } from '@tauri-apps/api/core';
-  import { fly, slide } from 'svelte/transition';
-  import { cubicOut } from 'svelte/easing';
+  import { slide } from 'svelte/transition';
   import AppList from './AppList.svelte';
   import Icon from './Icon.svelte';
   import { exeOf } from './apps';
   import { importFile, exportFile } from './ImportDialog.svelte';
   import { S, ui, fr, msOf, saveProfile, loadProfile, deleteProfile, type Profile } from './state.svelte';
-  import { tr } from './i18n.svelte';
+  import { tr, many } from './i18n.svelte';
 
   // Applications d'un profil : la ligne dépliée, la saisie et les programmes ouverts à proposer.
   let editing = $state<string | null>(null);
@@ -41,17 +40,16 @@
   }
   const profSub = (p: Profile) => {
     const ms = msOf(p.cfg), r = ms > 0 ? (p.cfg.double ? 2000 : 1000) / ms : 0;
-    return `${r >= 1 ? fr(r) + ' ' + tr('clics/s') : ms + ' ms'} · ${p.macros.length} macro${p.macros.length > 1 ? 's' : ''}${p.apps?.length ? ' · ' + p.apps.join(', ') : ''}`;
+    return `${r >= 1 ? fr(r) + ' ' + tr('clics/s') : ms + ' ms'} · ${tr(many(p.macros.length) ? '{0} macros' : '{0} macro', p.macros.length)}${p.apps?.length ? ' · ' + p.apps.join(', ') : ''}`;
   };
   const busy = $derived(ui.running || ui.recording);
 </script>
 
 <div class="pfwrap">
-  <button class="upd" class:avail={!!S.active} aria-expanded={ui.pmenu} title={tr('Profils de réglages')} onclick={() => (ui.pmenu = !ui.pmenu)}>
-    {S.active ?? tr('Profils')}
-  </button>
-  {#if ui.pmenu}
-    <div class="pfmenu" transition:fly={{ y: -6, duration: 220, easing: cubicOut }}>
+  <AdaptivePopover bind:open={ui.pmenu} label={tr('Profils de réglages')} hint={tr('Profils de réglages')} triggerClass={S.active ? 'upd avail' : 'upd'}>
+    {#snippet trigger()}<span class="pfcur">{S.active ?? tr('Profils')}</span>{/snippet}
+    {#snippet children()}
+    <div class="pfmenu">
       {#each S.profiles as p (p.name)}
         <div class="pfrow" class:on={S.active === p.name}>
           <span class="pfchk">{#if S.active === p.name}<Icon name="check" size={15} />{/if}</span>
@@ -80,8 +78,9 @@
       </form>
       <div class="io">
         <button class="ghost" onclick={() => { ui.pmenu = false; importFile(); }} disabled={busy}>{tr('Importer…')}</button>
-        <button class="ghost" onclick={() => exportFile({ profiles: S.profiles }, 'profils.json')} disabled={!S.profiles.length}>{tr('Exporter les profils…')}</button>
+        <button class="ghost" onclick={() => exportFile({ profiles: S.profiles }, tr('profils') + '.json')} disabled={!S.profiles.length}>{tr('Exporter les profils…')}</button>
       </div>
     </div>
-  {/if}
+    {/snippet}
+  </AdaptivePopover>
 </div>

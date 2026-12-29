@@ -27,7 +27,7 @@
   import { S, ui, load, save, cur as current, fr, keyName, toggle, readout as label, rate as cps, totalMs as total, MOUSE, autoSwitch, stopRecording, onRecording } from './state.svelte';
   import { pin, goPin, endPick } from './pin.svelte';
   import { stats } from './tester.svelte';
-  import { tr } from './i18n.svelte';
+  import { tr, lang, many } from './i18n.svelte';
 
   const { file = null }: { file?: string | null } = $props();
   // svelte-ignore state_referenced_locally : lu une seule fois, au lancement
@@ -52,6 +52,7 @@
     return () => (stale = true);
   });
   $effect(() => { invoke('set_tray', { on: S.tray }); });
+  $effect(() => { document.documentElement.lang = lang(); });
   // Maintenir la souris : le bouton surveillé est celui que le clic automatique envoie.
   $effect(() => { invoke('set_hold_mouse', { button: S.hold && S.holdBy === 'mouse' ? ['left', 'middle', 'right'].indexOf(cfg.button) : null }).catch(() => {}); });
   // Les classes .light/.dark sont celles que la lib Kotbo UI lit : sans elles, Windows en sombre + thème Clair = fond sombre, cartes claires.
@@ -96,7 +97,10 @@
     const send = (left: number) =>
       invoke('set_hotkeys', { keys }).then(() => (ui.hkErr = ''), (e) => {
         if (left && /not managed/.test(String(e))) t = setTimeout(() => send(left - 1), 300);
-        else ui.hkErr = String(e);
+        else {
+          const used = /^in_use:(.*)/.exec(String(e));
+          ui.hkErr = used ? tr('{0} : déjà utilisée par une autre action', used[1]) : String(e);
+        }
       });
     send(10);
     return () => clearTimeout(t);
@@ -241,8 +245,6 @@
 <svelte:window onkeydown={onkey} onpointerdowncapture={onmouse} onclickcapture={noClick} onauxclickcapture={noClick} oncontextmenucapture={noClick} onpointerdown={(e) => {
   const t = e.target as Element;
   if (ui.menu && !t.closest('.hkwrap')) ui.menu = false;
-  if (ui.pmenu && !t.closest('.pfwrap')) ui.pmenu = false;
-  if (ui.amenu && !t.closest('.addwrap')) ui.amenu = false;
 }} />
 
 {#if S.wall}<Wallpaper />{/if}
@@ -257,7 +259,7 @@
     <div class="tabs" class:off={prefs} role="tablist" aria-label="Sections" style="--i:{['clic', 'macro', 'test'].indexOf(ui.tab)}">
       <i class="thumb"></i>
       <button role="tab" aria-selected={!prefs && ui.tab === 'clic'} onclick={() => go('clic')}>{tr('Clic')}</button>
-      <button role="tab" aria-selected={!prefs && ui.tab === 'macro'} onclick={() => go('macro')}>Macro</button>
+      <button role="tab" aria-selected={!prefs && ui.tab === 'macro'} onclick={() => go('macro')}>{tr('Macro')}</button>
       <button role="tab" aria-selected={!prefs && ui.tab === 'test'} onclick={() => go('test')}>{tr('Testeur')}</button>
     </div>
     <div class="grow" data-tauri-drag-region></div>
@@ -309,7 +311,7 @@
 
   <footer class="dock" inert={prefs}>
     <span class="sum tnum">
-      {#if ui.tab === 'macro' && cur}{cur.name} · {tr(cur.steps.length > 1 ? '{0} actions' : '{0} action', cur.steps.length)}
+      {#if ui.tab === 'macro' && cur}{cur.name} · {tr(many(cur.steps.length) ? '{0} actions' : '{0} action', cur.steps.length)}
       {:else if ui.tab === 'test'}{tr('Cible {0} clics/s · mesuré {1} clics/s', rate ? fr(rate) : '–', st ? fr(st.cps) : '–')}
       {:else}<b>{tr(MOUSE[['left', 'middle', 'right'].indexOf(cfg.button)])}</b> · {rateLabel}<br>{cfg.intervalJitter ? tr('variation ± {0} %', cfg.intervalJitter) : tr('intervalle régulier')} · {cfg.fixed ? `X ${cfg.x} · Y ${cfg.y}` : tr('sous le curseur')}{/if}
     </span>

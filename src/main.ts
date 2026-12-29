@@ -10,7 +10,7 @@ import { invoke } from '@tauri-apps/api/core';
 // La même page sert la fenêtre principale et le menu de l'icône de notification (#tray).
 const target = document.getElementById('app')!;
 // Bulles d'aide de Kotbo UI à la place des `title` natifs, sur tout le document (fenêtres modales comprises).
-tooltips(document.body);
+tooltips(document.body, { delay: 150 });
 // L'action rend le title au clic : au mouvement suivant on le reprend, sinon la bulle native réapparaît.
 document.body.addEventListener('pointermove', (e) => {
   const el = (e.target as Element).closest('[title]');

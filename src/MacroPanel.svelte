@@ -11,7 +11,7 @@
 </script>
 
 <script lang="ts">
-  import { ToggleSwitch } from '@kotbo/ui';
+  import { AdaptivePopover, ToggleSwitch, SlidingTabs } from '@kotbo/ui';
   import { invoke } from '@tauri-apps/api/core';
   import { fly, slide } from 'svelte/transition';
   import { cubicOut } from 'svelte/easing';
@@ -19,13 +19,12 @@
   import EmojiPicker from './EmojiPicker.svelte';
   import Icon from './Icon.svelte';
   import Keycap from './Keycap.svelte';
-  import Segmented from './Segmented.svelte';
   import { installedApps } from './apps';
   import { ACTS, BLANK, newMacro } from './macros';
   import { S, ui, cur as current, keyName, startRecording } from './state.svelte';
   import { capture, captureNext } from './pin.svelte';
   import { importFile, exportFile } from './ImportDialog.svelte';
-  import { tr } from './i18n.svelte';
+  import { tr, many } from './i18n.svelte';
 
   const cur = $derived(current());
 
@@ -82,7 +81,7 @@
     {#each S.macros as m (m.id)}
       <button class="mitem" class:on={m.id === S.sel} onclick={() => (S.sel = m.id)}>
         {#if m.emoji}<i class="memo">{m.emoji}</i>{/if}
-        <span><b>{m.name || tr('Sans nom')}</b><small>{tr(m.steps.length > 1 ? '{0} actions' : '{0} action', m.steps.length)}</small></span>
+        <span><b>{m.name || tr('Sans nom')}</b><small>{tr(many(m.steps.length) ? '{0} actions' : '{0} action', m.steps.length)}</small></span>
         <kbd>{keyName(m.key)}</kbd>
       </button>
     {/each}
@@ -178,9 +177,10 @@
 
     <div class="efoot">
       <div class="addwrap">
-        <button class="dashed pill" aria-expanded={ui.amenu} onclick={() => { asking = false; ui.amenu = !ui.amenu; }} disabled={busy}><Icon name="plus" size={15} />{tr('Ajouter une action')}</button>
-        {#if ui.amenu}
-          <div class="amenu" transition:fly={{ y: 6, duration: 220, easing: cubicOut }}>
+        <AdaptivePopover bind:open={ui.amenu} label={tr('Ajouter une action')} triggerClass="dashed pill" align="start" disabled={busy}>
+          {#snippet trigger()}<Icon name="plus" size={15} />{tr('Ajouter une action')}{/snippet}
+          {#snippet children()}
+          <div class="amenu">
             <button onclick={() => addAct('click')}><Icon name="pin" size={15} />{tr('Clic sur l’écran')}</button>
             <button onclick={() => addAct('timer')}><Icon name="pin" size={15} />{tr('Point dans 3 s')}</button>
             <button onclick={() => addAct('wait')}><Icon name="clock" size={15} />{tr('Attente')}</button>
@@ -193,26 +193,28 @@
               <button onclick={() => addAct('move')}><Icon name="br" size={15} />{tr('Déplacer le curseur')}</button>
               <button onclick={() => addAct('waitcolor')}><Icon name="clock" size={15} />{tr('Attendre une couleur')}</button>
             {:else}
-              <!-- stopPropagation : le bouton disparaît, le menu ne doit pas se croire cliqué ailleurs -->
-              <button onpointerdown={(e) => e.stopPropagation()} onclick={() => (more = true)}><Icon name="plus" size={15} />{tr('Plus d’actions…')}</button>
+              <button onclick={() => (more = true)}><Icon name="plus" size={15} />{tr('Plus d’actions…')}</button>
             {/if}
           </div>
-        {/if}
+          {/snippet}
+        </AdaptivePopover>
       </div>
       <div class="addwrap">
-        <button class="dashed pill" aria-expanded={asking} onclick={() => { ui.amenu = false; asking = !asking; }} disabled={busy}><i class="recdot"></i>{tr('Enregistrer mes gestes')}</button>
-        {#if asking && !busy}
-          <div class="amenu ask" transition:fly={{ y: 6, duration: 220, easing: cubicOut }}>
+        <AdaptivePopover bind:open={asking} label={tr('Enregistrer mes gestes')} triggerClass="dashed pill" align="start" disabled={busy}>
+          {#snippet trigger()}<i class="recdot"></i>{tr('Enregistrer mes gestes')}{/snippet}
+          {#snippet children(close)}
+          <div class="amenu ask">
             <p>{tr('Clics, molette et clavier sont ajoutés à cette macro jusqu’à l’arrêt. Tout ce que vous tapez est enregistré, mots de passe compris.')}</p>
             <button class="start" onclick={() => { asking = false; startRecording(); }}><i class="recdot"></i>{tr('Démarrer l’enregistrement')}</button>
-            <button onclick={() => (asking = false)}>{tr('Annuler')}</button>
+            <button onclick={close}>{tr('Annuler')}</button>
           </div>
-        {/if}
+          {/snippet}
+        </AdaptivePopover>
       </div>
       <div class="rep">
         <span class="chk" title={tr("Tourne tant que la touche de la macro est maintenue, et s'arrête dès qu'elle est relâchée.")}>{tr('Maintenir pour lancer')}<ToggleSwitch size="sm" checked={!!cur.hold} onToggle={(v) => (cur.hold = v)} ariaLabel={tr('Maintenir pour lancer')} disabled={busy} /></span>
         {#if cur.mode === 'n'}<input class="ainp num" type="number" min="1" aria-label={tr('Nombre de fois')} bind:value={cur.n} disabled={busy} />{/if}
-        <Segmented label={tr('Répétition')} value={cur.mode} onchange={(v) => (cur.mode = v)}
+        <SlidingTabs label={tr('Répétition')} stretch value={cur.mode} onchange={(v) => (cur.mode = v)}
           options={[{ value: 'once', label: tr('Une fois') }, { value: 'loop', label: tr('En boucle') }, { value: 'n', label: tr('Nombre de fois') }]} />
       </div>
     </div>

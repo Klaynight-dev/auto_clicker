@@ -1,6 +1,6 @@
 <!-- Nouveautés : « Titre : texte » sur deux colonnes, puis améliorations et corrections en listes simples. -->
 <script lang="ts">
-  import { tr, isEn } from './i18n.svelte';
+  import { tr, localeTag } from './i18n.svelte';
   import type { versions } from './changelog';
 
   const { list }: { list: typeof versions } = $props();
@@ -8,7 +8,7 @@
   const KINDS = [['Amélioration : ', 'Améliorations'], ['Correction : ', 'Corrections'], ['Site : ', 'Site']] as const;
   const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
   // « 2026-12-29 » → « 29 décembre 2026 » (midi : le fuseau ne change pas le jour).
-  const day = (d: string) => new Date(d + 'T12:00').toLocaleDateString(isEn() ? 'en-GB' : 'fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+  const day = (d: string) => new Date(d + 'T12:00').toLocaleDateString(localeTag(), { day: 'numeric', month: 'long', year: 'numeric' });
 
   function split(items: string[]) {
     const fresh = items.filter((i) => !KINDS.some(([p]) => i.startsWith(p))).map((i) => {

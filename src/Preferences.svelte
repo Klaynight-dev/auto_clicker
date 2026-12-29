@@ -37,11 +37,12 @@
 </script>
 
 <script lang="ts">
+  import { SlidingTabs } from '@kotbo/ui';
   import Icon from './Icon.svelte';
   import PrefToggle from './PrefToggle.svelte';
-  import Segmented from './Segmented.svelte';
   import { versions } from './changelog';
   import { L } from './i18n.svelte';
+  import { LANGS, NAMES } from './locales';
 
   const { onback, onnews }: { onback: () => void; onnews: (list: typeof versions) => void } = $props();
   const bgMode = $derived(S.wall ? 'wall' : S.bgOn ? 'image' : 'none');
@@ -53,7 +54,7 @@
 <PrefToggle icon="clock" name={tr('Lancer au démarrage')} hint={tr("Ouvre l'application, réduite dans la barre des tâches, à l'ouverture de session Windows.")} checked={sys.autostart} onToggle={setAutostart} label={tr("Lancer l'application au démarrage de Windows")} />
 <div class="prow">
   <div class="name ic"><Icon name="pen" size={16} />{tr('Thème')}</div>
-  <Segmented label={tr("Thème d'affichage")} value={S.theme} onchange={(v) => (S.theme = v)}
+  <SlidingTabs label={tr("Thème d'affichage")} stretch value={S.theme} onchange={(v) => (S.theme = v)}
     options={[{ value: 'auto', label: tr('Auto') }, { value: 'light', label: tr('Clair') }, { value: 'dark', label: tr('Sombre') }]} />
 </div>
 <div class="prow bgrow">
@@ -62,7 +63,7 @@
     <div class="hint">{tr(bgMode === 'wall' ? 'Le fond d’écran de Windows apparaît derrière l’interface.' : 'Une image derrière l’interface (3 Mo max).')}</div>
     {#if sys.bgErr}<div class="err">{sys.bgErr}</div>{/if}
   </div>
-  <Segmented label={tr('Arrière-plan')} value={bgMode} onchange={setBg}
+  <SlidingTabs label={tr('Arrière-plan')} stretch value={bgMode} onchange={setBg}
     options={[{ value: 'none', label: tr('Aucun') }, { value: 'image', label: tr('Image') }, { value: 'wall', label: tr('Fond d’écran') }]} />
   {#if bgMode === 'image'}
     <div class="bggrid">
@@ -84,7 +85,7 @@
   {#if S.slide}
     <div class="prow">
       <div class="name">{tr('Changer toutes les')}</div>
-      <Segmented label={tr('Changer toutes les')} value={String(S.slideSec)} onchange={(v) => (S.slideSec = +v)}
+      <SlidingTabs label={tr('Changer toutes les')} stretch value={String(S.slideSec)} onchange={(v) => (S.slideSec = +v)}
         options={INTERVALS.map(([s, label]) => ({ value: String(s), label }))} />
     </div>
   {/if}
@@ -98,8 +99,11 @@
 {/if}
 <div class="prow">
   <div class="name ic"><Icon name="code" size={16} />{tr('Langue')}</div>
-  <Segmented label={tr("Langue de l'interface")} value={L.pref} onchange={(v) => (L.pref = v)}
-    options={[{ value: 'auto', label: tr('Auto') }, { value: 'fr', label: 'Français' }, { value: 'en', label: 'English' }]} />
+  <!-- Une liste plutôt que des pastilles : six choix ne tiennent pas côte à côte. -->
+  <select class="ainp" aria-label={tr("Langue de l'interface")} bind:value={L.pref}>
+    <option value="auto">{tr('Auto')}</option>
+    {#each LANGS as l (l)}<option value={l} lang={l}>{NAMES[l]}</option>{/each}
+  </select>
 </div>
 <div class="prow">
   <div><div class="name ic"><Icon name="check" size={16} />{tr('Nouveautés')}</div></div>

@@ -36,7 +36,7 @@ Bouton **Préférences** en haut :
 | Zone de notification | fermer la fenêtre la garde en arrière-plan |
 | Lancer au démarrage | ouvre l'application réduite à l'ouverture de session Windows |
 | Thème | Auto, Clair ou Sombre |
-| Langue | Auto, français ou anglais |
+| Langue | Auto (suit Windows, sinon anglais), français, anglais, espagnol, allemand ou portugais du Brésil |
 | Arrière-plan | aucun, image personnalisée (PNG, JPEG, GIF ou WebP, 3 Mo max) ou fond d'écran de Windows (y compris celui d'une application de fonds animés), avec réglage de l'assombrissement. Les 20 dernières images restent en historique (« Aucun » ne les efface pas) et peuvent défiler en diaporama (10 s à 30 min, en pause quand la fenêtre est cachée). Elles sont copiées dans le sous-dossier `backgrounds` du dossier de stockage |
 | Nouveautés | ce qui a changé dans les dernières versions |
 | Documentation | ouvre ce guide dans le navigateur |

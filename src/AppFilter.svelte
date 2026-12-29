@@ -1,7 +1,7 @@
 <!-- Filtre d'applications : Toutes / liste blanche / liste noire, une seule recherche sur les applications ouvertes et installées, ajout par fichier ou nom d'exe en secours. -->
 <script lang="ts">
+  import { SlidingTabs } from '@kotbo/ui';
   import { invoke } from '@tauri-apps/api/core';
-  import Segmented from './Segmented.svelte';
   import AppList from './AppList.svelte';
   import Icon from './Icon.svelte';
   import { installedApps, exeOf, pickRows } from './apps';
@@ -57,7 +57,7 @@
 </script>
 
 <div class="rhead wide"><div class="name">{tr('Applications')}<span class="info" tabindex="0" role="img" title={tr("Choisis dans quels programmes le clic automatique agit : « Toutes » clique partout, « Liste blanche » seulement dans les programmes de la liste, « Liste noire » jamais dedans.")} aria-label={tr("Choisis dans quels programmes le clic automatique agit : « Toutes » clique partout, « Liste blanche » seulement dans les programmes de la liste, « Liste noire » jamais dedans.")}>i</span></div>
-<Segmented label={tr("Filtre d'applications")} stretch value={mode} onchange={(v) => (mode = v)}
+<SlidingTabs label={tr("Filtre d'applications")} stretch value={mode} onchange={(v) => (mode = v)}
   options={[{ value: 'off', label: tr('Toutes') }, { value: 'white', label: tr('Liste blanche') }, { value: 'black', label: tr('Liste noire') }]} /></div>
 {#if mode !== 'off'}
 <!-- svelte-ignore a11y_no_static_element_interactions : raccourcis clavier délégués aux champs et boutons qu'il contient -->

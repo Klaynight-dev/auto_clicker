@@ -13,7 +13,7 @@ src/                  interface Svelte 5
   ClickTester.svelte  onglet Testeur (mesures dans tester.svelte.ts)
   Preferences.svelte  page Préférences ; Profiles.svelte : menu des profils
   Tray.svelte         menu de la zone de notification (fenêtre « tray »)
-  Segmented.svelte    sélecteur segmenté ; Icon.svelte / NoIcon.svelte : icônes
+  Icon.svelte          / NoIcon.svelte : icônes
 src-tauri/src/
   main.rs             commandes Tauri, raccourcis globaux, icône de notification, fenêtres
   clicker.rs          boucle de clic, macros, scancodes, humanisation

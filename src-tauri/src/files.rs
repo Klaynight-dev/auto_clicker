@@ -19,7 +19,7 @@ fn dialog(win: &tauri::WebviewWindow) -> rfd::AsyncFileDialog {
 #[tauri::command]
 pub async fn export_json(data: String, name: String, win: tauri::WebviewWindow) -> Result<bool, String> {
     let data = check(&data)?;
-    let Some(f) = dialog(&win).set_title("Exporter").set_file_name(name).save_file().await else { return Ok(false) };
+    let Some(f) = dialog(&win).set_file_name(name).save_file().await else { return Ok(false) };
     std::fs::write(f.path(), data).map_err(|e| e.to_string())?;
     Ok(true)
 }
@@ -27,7 +27,7 @@ pub async fn export_json(data: String, name: String, win: tauri::WebviewWindow) 
 /// Content of the JSON file the user picks. None = cancelled.
 #[tauri::command]
 pub async fn import_json(win: tauri::WebviewWindow) -> Result<Option<String>, String> {
-    let Some(f) = dialog(&win).set_title("Importer").pick_file().await else { return Ok(None) };
+    let Some(f) = dialog(&win).pick_file().await else { return Ok(None) };
     let mut text = String::new();
     // Read one byte past the limit at most: a huge file is refused without being loaded.
     std::fs::File::open(f.path()).and_then(|f| f.take(MAX as u64 + 1).read_to_string(&mut text)).map_err(|e| e.to_string())?;

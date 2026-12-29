@@ -60,7 +60,7 @@ pub fn copy_all(old: &Path, new: &Path) -> std::io::Result<()> {
 /// Copies the image the user picks. Its name, or None if cancelled.
 #[tauri::command]
 pub async fn pick_image(win: WebviewWindow, app: AppHandle) -> Result<Option<String>, String> {
-    let Some(f) = rfd::AsyncFileDialog::new().set_parent(&win).set_title("Choisir une image")
+    let Some(f) = rfd::AsyncFileDialog::new().set_parent(&win)
         .add_filter("Images", &["png", "jpg", "jpeg", "webp", "gif"]).pick_file().await else { return Ok(None) };
     let mut bytes = Vec::new();
     // One byte past the limit at most: a huge file is refused without being loaded.

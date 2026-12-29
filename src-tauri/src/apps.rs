@@ -5,7 +5,7 @@ use std::path::Path;
 /// Uninstallers, readmes and the like are noise in a "pick an app" list.
 fn keep(name: &str) -> bool {
     let n = name.to_lowercase();
-    !["uninstall", "désinstall", "desinstall", "readme", "léez-moi", "help", "aide", "license", "licence"].iter().any(|w| n.contains(w))
+    !["uninstall", "désinstall", "desinstal", "deinstall", "readme", "léez-moi", "help", "aide", "license", "licence"].iter().any(|w| n.contains(w))
 }
 
 fn walk(dir: &Path, out: &mut Vec<(String, String)>, depth: u8) {
