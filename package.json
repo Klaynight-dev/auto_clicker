@@ -1,11 +1,12 @@
 {
   "name": "auto-clicker",
   "private": true,
-  "version": "0.3.2",
+  "version": "0.4.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "check": "node --experimental-strip-types src/settings.check.ts",
     "build:site": "vite build --config vite.site.config.ts",
     "tauri": "tauri"
   },
@@ -22,5 +23,8 @@
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "@tauri-apps/cli": "^2.13.1",
     "vite": "^8.4.3"
+  },
+  "patchedDependencies": {
+    "@kotbo/ui@0.1.6": "patches/@kotbo%2Fui@0.1.6.patch"
   }
 }
