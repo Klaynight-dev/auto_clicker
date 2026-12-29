@@ -2,7 +2,7 @@
 
 Petit auto-clicker de bureau (Windows) construit avec **Tauri 2**, **Svelte 5** et **Rust**, avec l'interface [`@kotbo/ui`](https://github.com/Kotbo-Bot/kotbo-ui).
 
-🌐 **Site : https://klaynight-dev.github.io/auto_clicker/**
+🌐 **Site : https://klaynight.fr/auto_clicker/**
 
 ## Fonctionnalités
 
@@ -31,7 +31,7 @@ bun run build:site     # construit le site vitrine dans dist-site/
 
 ## Architecture
 
-- `src/` : interface Svelte 5 (`App.svelte` = écran principal, `Segmented.svelte` = sélecteur).
+- `src/` : interface Svelte 5 (`App.svelte` = fenêtre principale, un fichier `.svelte` par onglet et par page ; voir `docs/architecture.md`).
 - `src-tauri/src/clicker.rs` : boucle de clic (`Config`, `Step`, `Btn`, `spawn`), lecture du curseur.
 - `src-tauri/src/picker.rs` : sélection d'un point à l'écran (`pick` / `cancel`).
 - `src-tauri/src/main.rs` : commandes Tauri exposées au front :

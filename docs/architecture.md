@@ -2,7 +2,16 @@
 
 ```
 src/                  interface Svelte 5
-  App.svelte          écran principal : état, macros, profils, raccourcis
+  App.svelte          fenêtre principale : barre du haut et du bas, raccourcis, évènements, mise à jour
+  state.svelte.ts     état partagé et enregistré (clé « ac »), lancement / arrêt
+  macros.ts           types des macros, liste des actions et valeurs par défaut
+  settings.ts         réglages par défaut, comparaison et lecture des imports (vérifié par `bun run check`)
+  Wallpaper.svelte    fond d'écran derrière l'interface (commande `wallpaper_frame`)
+  Bars.svelte         bandeaux passagers ; Unsaved.svelte : « Non enregistré » ; ImportDialog.svelte : export / import
+  pin.svelte.ts       fenêtre épinglée et capture d'un point (Mini.svelte : son affichage)
+  ClickPanel.svelte   onglet Clic ; MacroPanel.svelte : onglet Macro
+  ClickTester.svelte  onglet Testeur (mesures dans tester.svelte.ts)
+  Preferences.svelte  page Préférences ; Profiles.svelte : menu des profils
   Tray.svelte         menu de la zone de notification (fenêtre « tray »)
   Segmented.svelte    sélecteur segmenté ; Icon.svelte / NoIcon.svelte : icônes
 src-tauri/src/

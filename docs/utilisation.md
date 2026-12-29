@@ -17,7 +17,7 @@ Pour une position fixe, **Capturer** voile tout l'écran avec un curseur en croi
 
 ## Filtre d'applications
 
-Carte « Applications » (colonne de droite, qui se déplie en glissant) : **Toutes** (aucune restriction), **Liste blanche** (clique seulement quand la fenêtre au premier plan appartient à un des programmes listés) ou **Liste noire** (ne clique jamais dans ceux-là). Ajoutez un programme par son nom, avec **Parcourir…** ou **Détecter** (programmes ayant une fenêtre ouverte).
+Carte « Applications » (colonne de droite, qui se déplie en glissant) : **Toutes** (aucune restriction), **Liste blanche** (clique seulement quand la fenêtre au premier plan appartient à un des programmes listés) ou **Liste noire** (ne clique jamais dans ceux-là). Cherchez une application dans la liste (les programmes ouverts en premier) et cliquez pour l’ajouter. Un programme absent de la liste s’ajoute en tapant son nom en `.exe`, ou avec **Parcourir…**.
 
 ## Raccourcis globaux
 
@@ -37,14 +37,26 @@ Bouton **Préférences** en haut :
 | Lancer au démarrage | ouvre l'application réduite à l'ouverture de session Windows |
 | Thème | Auto, Clair ou Sombre |
 | Langue | Auto, français ou anglais |
-| Arrière-plan | image personnalisée derrière l'interface (3 Mo max) avec réglage de l'assombrissement |
+| Arrière-plan | aucun, image personnalisée (PNG, JPEG, GIF ou WebP, 3 Mo max) ou fond d'écran de Windows (y compris celui d'une application de fonds animés), avec réglage de l'assombrissement. Les 20 dernières images restent en historique (« Aucun » ne les efface pas) et peuvent défiler en diaporama (10 s à 30 min, en pause quand la fenêtre est cachée). Elles sont copiées dans le sous-dossier `backgrounds` du dossier de stockage |
 | Nouveautés | ce qui a changé dans les dernières versions |
 | Documentation | ouvre ce guide dans le navigateur |
 | Stockage des données | dossier des profils, macros et préférences |
 
+## Minuterie et arrêt d'urgence
+
+La ligne **Minuterie** (bouton **Modifier**) permet d'arrêter après une durée et de différer le départ (compte à rebours affiché). Elle vaut aussi pour les macros ; pas de départ différé avec « Maintenir ».
+
+**Arrêt d'urgence** (activé par défaut, réglable dans les Préférences) : pousser la souris dans un coin de l'écran arrête le clic ou la macro.
+
 ## Profils
 
-Un profil = un réglage complet (clic simple + toutes les macros) sauvegardé sous un nom. Enregistrer sous un nom existant l'écrase. Charger un profil remplace les réglages courants.
+Un profil = un réglage complet (clic simple + toutes les macros) sauvegardé sous un nom. Enregistrer sous un nom existant depuis le menu l'écrase. Charger un profil remplace les réglages courants.
+
+Dès que les réglages diffèrent du profil actif, **Non enregistré** apparaît dans la barre du bas : **Enregistrer** (dans le profil actif), **+** (nouveau profil) ou la flèche (annuler les modifications).
+
+L'icône à côté d'un profil lui associe des applications (`programme.exe`) : il s'active quand l'une d'elles passe au premier plan. La bascule n'a jamais lieu pendant un clic, une macro, un enregistrement ou une capture, ni quand des modifications ne sont pas enregistrées.
+
+Les profils s'exportent et s'importent en JSON depuis le même menu (voir [Macros](macros.md)).
 
 ## Mode épinglé
 

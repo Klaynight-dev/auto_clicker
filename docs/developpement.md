@@ -22,7 +22,7 @@ L'UI utilise [`@kotbo/ui`](https://github.com/Kotbo-Bot/kotbo-ui). Les textes so
 
 Ajouter un type d'action de macro touche trois endroits :
 1. `enum Action` dans `clicker.rs` et son traitement dans `run_macro` ;
-2. le type `Act`, `ACTS` et la valeur par défaut dans `App.svelte` ;
+2. le type `Act`, `ACTS` et la valeur par défaut dans `macros.ts`, l'édition de l'action dans `MacroPanel.svelte` ;
 3. le test `actions_parse_from_ui_json`.
 
 ## Release
@@ -44,4 +44,4 @@ Une fois : `bun run tauri signer generate`, puis ajouter la clé privée comme s
 
 ## Site vitrine
 
-Dans `site/` (Svelte, build via `vite.site.config.ts`), publié sur https://klaynight-dev.github.io/auto_clicker/.
+Dans `site/` (Svelte, build via `vite.site.config.ts`), publié sur https://klaynight.fr/auto_clicker/.
