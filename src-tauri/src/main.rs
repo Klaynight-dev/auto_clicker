@@ -503,8 +503,12 @@ mod tests {
             .status()
             .unwrap();
         let got = tauri::async_runtime::block_on(super::resolve_lnk(lnk.to_string_lossy().into_owned()));
+        // Comparés une fois canoniques : sur la CI, %TEMP% est en nom court (RUNNER~1) et le raccourci rend le nom long.
+        let real = |p: &str| std::fs::canonicalize(p).ok();
+        let (got, want) = (got.as_deref().and_then(real), real(exe.to_str().unwrap()));
         let _ = std::fs::remove_dir_all(&dir);
         assert!(made.success());
-        assert_eq!(got.as_deref(), exe.to_str());
+        assert!(want.is_some());
+        assert_eq!(got, want);
     }
 }
