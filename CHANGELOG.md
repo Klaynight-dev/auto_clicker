@@ -4,13 +4,13 @@ Source unique des notes de version : elle est affichée dans l'appli après une 
 Une section par version, la plus récente en premier : `## x.y.z · AAAA-MM-JJ`, puis une puce par nouveauté.
 
 ## 0.4.0 · 2026-12-29
-- Enregistreur : « Enregistrer mes gestes » transforme vos clics, votre molette et votre clavier en actions de macro.
-- Nouvelles actions : molette, glisser, déplacer le curseur et attendre une couleur à l’écran.
-- Minuterie : arrêt automatique après une durée et départ différé avec compte à rebours.
-- Arrêt d’urgence : poussez la souris dans un coin de l’écran pour tout arrêter (désactivable dans les préférences).
-- Profils par application : un profil peut s’activer tout seul quand une application passe au premier plan.
-- Export et import : partagez profils et macros, les actions sont affichées avant tout ajout.
-- Arrière-plan : fond d’écran de Windows, historique de 20 images et diaporama.
+- Enregistreur : rejouez vos clics, molette et clavier en macro.
+- Nouvelles actions : molette, glisser, déplacer, attendre une couleur.
+- Minuterie : départ différé et arrêt automatique.
+- Arrêt d’urgence : souris dans un coin de l’écran, tout s’arrête.
+- Profils par application : le bon profil s’active tout seul.
+- Export et import : partagez vos profils et vos macros.
+- Arrière-plan : fond d’écran Windows, historique et diaporama.
 - Amélioration : « Non enregistré » apparaît en bas quand un réglage change, pour enregistrer, créer un profil ou annuler.
 - Amélioration : liste blanche et noire avec un seul champ de recherche, les programmes ouverts en premier.
 - Amélioration : les réglages du clic sont conservés d’un lancement à l’autre.
