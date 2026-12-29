@@ -1,12 +1,13 @@
 <script lang="ts">
   import { Papicon } from '@kotbo/ui';
   import { untrack } from 'svelte';
+  import { tag, tr } from './i18n';
   let { repo, detected }: { repo: string; detected: string } = $props();
 
   const dists = [
-    { id: 'windows', name: 'Windows', files: 'Installeur .msi ou .exe' },
-    { id: 'macos', name: 'macOS', files: 'Image disque .dmg' },
-    { id: 'linux', name: 'Linux', files: 'AppImage ou .deb' },
+    { id: 'windows', name: 'Windows', files: tr('Installeur .msi ou .exe') },
+    { id: 'macos', name: 'macOS', files: tr('Image disque .dmg') },
+    { id: 'linux', name: 'Linux', files: tr('AppImage ou .deb') },
   ];
   let sel = $state(untrack(() => detected)); // départ seulement : l'utilisateur choisit ensuite
   const idx = $derived(dists.findIndex((d) => d.id === sel));
@@ -28,8 +29,8 @@
     .then((r) => r.json()).then((j: Rel[]) => (rels = Array.isArray(j) ? j : [])).catch(() => rels);
   const list = (id: string) => rels.filter((r) => pick(r, id));
   const hist = (id: string) => (list(id).length ? list(id) : rels);
-  const mo = (n: number) => (n / 1048576).toFixed(1).replace('.', ',') + ' Mo';
-  const day = (d: string) => new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
+  const mo = (n: number) => tr('{0} Mo', (n / 1048576).toLocaleString(tag, { maximumFractionDigits: 1, minimumFractionDigits: 1 }));
+  const day = (d: string) => new Date(d).toLocaleDateString(tag, { day: 'numeric', month: 'short', year: 'numeric' });
 
   // Télécharge le fichier de la dernière release ; sans réseau ou sans fichier, le lien normal (page des releases) prend le relais.
   async function got(e: MouseEvent, id: string) {
@@ -58,11 +59,11 @@
 {/snippet}
 
 <section id="download" class="dl reveal">
-  <h2>Pour ton ordinateur</h2>
-  <p class="intro">Choisis ta version, elle est prête en un clic.</p>
+  <h2>{tr('Pour ton ordinateur')}</h2>
+  <p class="intro">{tr('Choisis ta version, elle est prête en un clic.')}</p>
 
   <div class="card glass-solid">
-    <div class="tabs glass-solid" role="tablist" aria-label="Système d'exploitation" style="--i:{idx}">
+    <div class="tabs glass-solid" role="tablist" aria-label={tr("Système d'exploitation")} style="--i:{idx}">
       <span class="lens" aria-hidden="true"></span>
       {#each dists as d}
         <button id="os-{d.id}" role="tab" aria-selected={sel === d.id} aria-controls="dl-{d.id}" tabindex={sel === d.id ? 0 : -1} class="t-{d.id}"
@@ -78,25 +79,25 @@
         <div id="dl-{d.id}" role="tabpanel" aria-labelledby="os-{d.id}" class="panel p-{d.id}" class:on={sel === d.id} inert={sel !== d.id}>
           <div class="art" aria-hidden="true"><span class="logo">{@render logo(d.id, 76)}</span></div>
           <div class="txt">
-            {#if d.id === detected}<span class="chip"><Papicon icon="verified" size={15} />Détecté sur ton ordinateur</span>{/if}
-            <h3>Auto Clicker pour {d.name}</h3>
+            {#if d.id === detected}<span class="chip"><Papicon icon="verified" size={15} />{tr('Détecté sur ton ordinateur')}</span>{/if}
+            <h3>{tr('Auto Clicker pour {0}', d.name)}</h3>
             <p>{d.files}{#if rels[0]} · <b>{rels[0].tag_name}</b>{#if pick(rels[0], d.id)} · {mo(pick(rels[0], d.id)!.size)}{/if}{/if}.</p>
             <a class="get" class:busy={busy === d.id} href="{repo}/releases/latest" onclick={(e) => got(e, d.id)}>
               <span class="ico"><Papicon icon="download" size={20} /></span>
-              <span class="lab">Télécharger pour {d.name}</span>
+              <span class="lab">{tr('Télécharger pour {0}', d.name)}</span>
               <span class="mini">{@render logo(d.id, 18)}</span>
             </a>
             {#if all.length > 1}
               <div class="old" class:open={showAll}>
                 <button aria-expanded={showAll} aria-controls="old-{d.id}" onclick={() => (showAll = !showAll)}>
-                  Voir les versions précédentes<span class="plus" aria-hidden="true"><i></i><i></i></span>
+                  {tr('Voir les versions précédentes')}<span class="plus" aria-hidden="true"><i></i><i></i></span>
                 </button>
                 <div class="body" id="old-{d.id}" inert={!showAll}><div class="inner" data-lenis-prevent>
                   {#each all as r, n}
                     {@const f = pick(r, d.id)}
                     <a href={f ? f.browser_download_url : `${repo}/releases/tag/${r.tag_name}`}>
-                      <b>{r.tag_name}</b>{#if n === 0}<em>Dernière</em>{/if}
-                      <span>{day(r.published_at)}</span><span>{f ? mo(f.size) : ''}</span><span>{f ? f.download_count + ' téléch.' : ''}</span>
+                      <b>{r.tag_name}</b>{#if n === 0}<em>{tr('Dernière')}</em>{/if}
+                      <span>{day(r.published_at)}</span><span>{f ? mo(f.size) : ''}</span><span>{f ? tr('{0} téléch.', f.download_count) : ''}</span>
                       <Papicon icon="download" size={16} />
                     </a>
                   {/each}

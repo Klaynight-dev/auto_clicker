@@ -1,5 +1,6 @@
 <script lang="ts">
   import { Papicon } from '@kotbo/ui';
+  import { tag, tr } from './i18n';
   let { kind }: { kind: 'interval' | 'position' | 'human' | 'hotkey' } = $props();
 
   let rate = $state(40), clicks = $state(0), bars = $state(Array.from({ length: 28 }, () => 40 + Math.random() * 50));
@@ -20,10 +21,10 @@
 
 <div class="frame glass-solid">
   {#if kind === 'interval'}
-    <div class="big"><b>7,5</b><span>clics par seconde</span></div>
+    <div class="big"><b>{(7.5).toLocaleString(tag)}</b><span>{tr('clics par seconde')}</span></div>
     <div class="rule"><i style="width:{rate}%"></i><u style="left:{rate}%"></u></div>
     <div class="ticks">{#each Array.from({ length: 24 }, (_, k) => k) as k}<i class:hot={k > 24 - 1 - Math.min(23, clicks % 24)} style="height:{50 + ((k * 37) % 40)}%"></i>{/each}</div>
-    <p class="meta">Un clic toutes les 133 ms <span class="pill-count">{clicks} clics</span></p>
+    <p class="meta">{tr('Un clic toutes les 133 ms')} <span class="pill-count">{tr('{0} clics', clicks)}</span></p>
     {#key ripple}<span class="ring" style="left:50%;top:78%"></span>{/key}
   {:else if kind === 'position'}
     <div class="screen">
@@ -34,14 +35,14 @@
         {#key ripple}<span class="ring"></span>{/key}
       </div>
     </div>
-    <p class="meta mono">X {Math.round(spots[spot][0] * 19.2)}  Y {Math.round(spots[spot][1] * 10.8)}<span class="pill-count"><Papicon icon="link" size={14} />Capturer</span></p>
+    <p class="meta mono">X {Math.round(spots[spot][0] * 19.2)}  Y {Math.round(spots[spot][1] * 10.8)}<span class="pill-count"><Papicon icon="link" size={14} />{tr('Capturer')}</span></p>
   {:else if kind === 'human'}
     <div class="bars">{#each bars as b}<i style="height:{b}%"></i>{/each}</div>
-    <p class="meta">Variation d’intervalle <span class="pill-count">25 %</span></p>
-    <p class="meta">Variation de position <span class="pill-count">2 px</span></p>
+    <p class="meta">{tr('Variation d’intervalle')} <span class="pill-count">25 %</span></p>
+    <p class="meta">{tr('Variation de position')} <span class="pill-count">2 px</span></p>
   {:else}
     <div class="keywrap"><div class="keycap" class:down={key}>F1</div></div>
-    <p class="meta"><span class="dot" class:live={on}></span>{on ? 'Démarré' : 'Arrêté'}<span class="pill-count">{clicks} clics</span></p>
+    <p class="meta"><span class="dot" class:live={on}></span>{tr(on ? 'Démarré' : 'Arrêté')}<span class="pill-count">{tr('{0} clics', clicks)}</span></p>
   {/if}
 </div>
 

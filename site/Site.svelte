@@ -6,6 +6,8 @@
   import Flow from './Flow.svelte';
   import Download from './Download.svelte';
   import Lenis from 'lenis';
+  import { lang, tr, setLang } from './i18n';
+  import { LANGS, NAMES } from '../src/locales';
 
   const repo = 'https://github.com/Klaynight-dev/auto_clicker';
   // Détection par user-agent : sert seulement à mettre une carte en avant.
@@ -14,20 +16,20 @@
   const osName = { windows: 'Windows', macos: 'macOS', linux: 'Linux' }[os];
   let open = $state<number | null>(0);
   const faq = [
-    ['💸', 'C’est gratuit ?', 'Oui. Le code est ouvert sur GitHub, tu peux tout lire avant de lancer quoi que ce soit.'],
-    ['🖥️', 'Ça marche sur quoi ?', 'Je le développe et je le teste sur Windows. Les versions macOS et Linux arrivent quand elles sont prêtes, sans date promise.'],
-    ['🎮', 'Je peux l’utiliser dans un jeu ?', 'Techniquement oui, mais beaucoup de jeux et de sites interdisent les auto-clickers. Lis leurs règles avant : c’est toi qui risques le bannissement. Pour Minecraft et les jeux, préfère <a href="https://github.com/wheezaa/JAAJ-Clicker/" target="_blank" rel="noopener">JAAJ Clicker</a>, pensé pour ça.'],
-    ['🔒', 'Il envoie des données quelque part ?', 'Non. Tout reste sur ton PC, il n’y a ni compte ni connexion.'],
+    ['💸', tr('C’est gratuit ?'), tr('Oui. Le code est ouvert sur GitHub, tu peux tout lire avant de lancer quoi que ce soit.')],
+    ['🖥️', tr('Ça marche sur quoi ?'), tr('Je le développe et je le teste sur Windows. Les versions macOS et Linux arrivent quand elles sont prêtes, sans date promise.')],
+    ['🎮', tr('Je peux l’utiliser dans un jeu ?'), tr('Techniquement oui, mais beaucoup de jeux et de sites interdisent les auto-clickers. Lis leurs règles avant : c’est toi qui risques le bannissement. Pour Minecraft et les jeux, préfère <a href="https://github.com/wheezaa/JAAJ-Clicker/" target="_blank" rel="noopener">JAAJ Clicker</a>, pensé pour ça.')],
+    ['🔒', tr('Il envoie des données quelque part ?'), tr('Non. Tout reste sur ton PC, il n’y a ni compte ni connexion.')],
   ];
 
   let docOpen = $state<number | null>(0);
   const docs = [
-    ['⏱️', 'Régler l’intervalle', 'Tire la règle de 1 à 100 clics par seconde, ou indique l’intervalle précis. Choisis le bouton (gauche, milieu, droit), simple ou double clic, puis une répétition infinie ou un nombre de fois défini.'],
-    ['⌨️', 'Démarrer et arrêter', 'Les raccourcis fonctionnent même quand la fenêtre est en arrière-plan : <b>F1</b> lance ou arrête les clics, <b>F2</b> la macro par défaut. Tu peux les modifier près du bouton Démarrer.'],
-    ['🎯', 'Choisir où cliquer', 'Par défaut, le clic part de la position actuelle du curseur. Pour une position fixe, utilise « Capturer » puis clique à l’endroit voulu sur l’écran.'],
-    ['🧑', 'Humanisation', 'Varie l’intervalle, décale légèrement la position et ajoute des pauses aléatoires pour que les clics ressemblent à ceux d’une vraie personne.'],
-    ['📋', 'Macros', 'Enchaîne des clics à des positions X/Y précises, dans l’ordre, avec un délai et un bouton pour chaque étape.'],
-    ['📌', 'Épingler la fenêtre', 'Garde la fenêtre dans un coin de l’écran, en version compacte, pour garder les touches déclencheurs à portée.'],
+    ['⏱️', tr('Régler l’intervalle'), tr('Tire la règle de 1 à 100 clics par seconde, ou indique l’intervalle précis. Choisis le bouton (gauche, milieu, droit), simple ou double clic, puis une répétition infinie ou un nombre de fois défini.')],
+    ['⌨️', tr('Démarrer et arrêter'), tr('Les raccourcis fonctionnent même quand la fenêtre est en arrière-plan : <b>F1</b> lance ou arrête les clics, <b>F2</b> la macro par défaut. Tu peux les modifier près du bouton Démarrer.')],
+    ['🎯', tr('Choisir où cliquer'), tr('Par défaut, le clic part de la position actuelle du curseur. Pour une position fixe, utilise « Capturer » puis clique à l’endroit voulu sur l’écran.')],
+    ['🧑', tr('Humanisation'), tr('Varie l’intervalle, décale légèrement la position et ajoute des pauses aléatoires pour que les clics ressemblent à ceux d’une vraie personne.')],
+    ['📋', tr('Macros'), tr('Enchaîne des clics à des positions X/Y précises, dans l’ordre, avec un délai et un bouton pour chaque étape.')],
+    ['📌', tr('Épingler la fenêtre'), tr('Garde la fenêtre dans un coin de l’écran, en version compacte, pour garder les touches déclencheurs à portée.')],
   ];
 
   let theme = $state(document.documentElement.dataset.theme as 'dark' | 'light');
@@ -100,20 +102,23 @@
 
 <header class="bar-wrap">
   <div class="bar glass-solid" class:scrolled>
-    <a class="brand" href="#top"><img src="./icon.svg" alt="" /><span>Auto Clicker</span><small>Bêta</small></a>
+    <a class="brand" href="#top"><img src="./icon.svg" alt="" /><span>Auto Clicker</span><small>{tr('Bêta')}</small></a>
     <nav class="links glass-solid" aria-label="Sections">
-      <a href="#fonctions">Fonctionnalités</a><a href="#principe">Principe</a><a href="./docs/">Documentation</a><a href="#download">Télécharger</a><a href="#faq">FAQ</a>
-      <a href={repo} target="_blank" rel="noopener"><Papicon icon="code" size={16} />Code source</a>
+      <a href="#fonctions">{tr('Fonctionnalités')}</a><a href="#principe">{tr('Principe')}</a><a href="./docs/">{tr('Documentation')}</a><a href="#download">{tr('Télécharger')}</a><a href="#faq">{tr('FAQ')}</a>
+      <a href={repo} target="_blank" rel="noopener"><Papicon icon="code" size={16} />{tr('Code source')}</a>
     </nav>
     <div class="right">
-      <button class="icon" aria-label="Passer en thème {theme === 'dark' ? 'clair' : 'sombre'}" onclick={toggleTheme}>
+      <select class="lang" aria-label={tr('Langue')} value={lang} onchange={(e) => setLang(e.currentTarget.value)}>
+        {#each LANGS as l (l)}<option value={l} lang={l} title={NAMES[l]} aria-label={NAMES[l]}>{l.slice(0, 2).toUpperCase()}</option>{/each}
+      </select>
+      <button class="icon" aria-label={tr(theme === 'dark' ? 'Passer en thème clair' : 'Passer en thème sombre')} onclick={toggleTheme}>
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class:moon={theme === 'dark'}>
           <g class="rays"><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g>
           <mask id="bm"><rect x="-4" y="-4" width="32" height="32" fill="#fff"/><circle class="bite" cx="17" cy="8" r="4.5" fill="#000"/></mask>
           <circle class="disc" cx="12" cy="12" r="4.5" fill="currentColor" mask="url(#bm)"/>
         </svg>
       </button>
-      <a class="btn solid" href="#download">Télécharger</a>
+      <a class="btn solid" href="#download">{tr('Télécharger')}</a>
     </div>
   </div>
 </header>
@@ -121,11 +126,11 @@
 <main>
   <section class="hero" id="top">
     <div class="hero-copy">
-      <h1><span style="--w:0">Des</span> <span style="--w:1">clics</span> <span style="--w:2">réguliers,</span> <span style="--w:3">qui</span> <span style="--w:4">ont</span> <span style="--w:5">l’air</span> <span style="--w:6">humains.</span></h1>
-      <p class="lead">Règle l’intervalle, appuie sur F1, et laisse la souris travailler à ta place.</p>
+      <h1>{#each tr('Des clics réguliers, qui ont l’air humains.').split(' ') as w, k}<span style="--w:{k}">{w}</span>{' '}{/each}</h1>
+      <p class="lead">{tr('Règle l’intervalle, appuie sur F1, et laisse la souris travailler à ta place.')}</p>
       <div class="cta">
-        <a class="btn solid big" href="#download"><Papicon icon="download" size={20} />Télécharger pour {osName}</a>
-        <a class="btn glass-solid big" href="#fonctions">Voir ce qu’il fait</a>
+        <a class="btn solid big" href="#download"><Papicon icon="download" size={20} />{tr('Télécharger pour {0}', osName)}</a>
+        <a class="btn glass-solid big" href="#fonctions">{tr('Voir ce qu’il fait')}</a>
       </div>
       
     </div>
@@ -138,8 +143,8 @@
   <Download {repo} detected={os} />
 
   <section id="docs" class="faq reveal">
-    <h2>Documentation</h2>
-    <p class="intro"><a href="./docs/">Lire la documentation complète</a> : tutoriel, macros, architecture…</p>
+    <h2>{tr('Documentation')}</h2>
+    <p class="intro"><a href="./docs/">{tr('Lire la documentation complète')}</a>{lang === 'fr' ? ' ' : ''}{tr(': tutoriel, macros, architecture…')}</p>
     <div class="qs">
       {#each docs as [e, q, a], n}
         <div class="qa glass-solid" class:open={docOpen === n}>
@@ -153,7 +158,7 @@
   </section>
 
   <section id="faq" class="faq reveal">
-    <h2>Questions fréquentes</h2>
+    <h2>{tr('Questions fréquentes')}</h2>
     <div class="qs">
       {#each faq as [e, q, a], n}
         <div class="qa glass-solid" class:open={open === n}>
@@ -167,17 +172,17 @@
   </section>
 
   <section class="end reveal">
-    <h2>Un bug, une idée&nbsp;?<br /><em>Dis-le-moi.</em></h2>
+    <h2>{tr('Un bug, une idée ?')}<br /><em>{tr('Dis-le-moi.')}</em></h2>
     <div class="cols">
-      <p class="lead2">Auto Clicker est un projet que je fais évoluer seul. Si quelque chose casse ou manque, ouvre une issue sur GitHub : je les lis toutes.</p>
+      <p class="lead2">{tr('Auto Clicker est un projet que je fais évoluer seul. Si quelque chose casse ou manque, ouvre une issue sur GitHub : je les lis toutes.')}</p>
       <div class="links2">
-        <a href={repo + '/issues/new'} target="_blank" rel="noopener"><span class="ci"><Papicon icon="add" size={16} /></span>Ouvrir une issue<Papicon icon="external-link" size={14} /></a>
-        <a href={repo} target="_blank" rel="noopener"><span class="ci"><Papicon icon="code" size={16} /></span>Code source<Papicon icon="external-link" size={14} /></a>
-        <a href="https://klaynight.fr" target="_blank" rel="noopener"><span class="ci"><Papicon icon="person" size={16} /></span>Klaynight, l’auteur<Papicon icon="external-link" size={14} /></a>
+        <a href={repo + '/issues/new'} target="_blank" rel="noopener"><span class="ci"><Papicon icon="add" size={16} /></span>{tr('Ouvrir une issue')}<Papicon icon="external-link" size={14} /></a>
+        <a href={repo} target="_blank" rel="noopener"><span class="ci"><Papicon icon="code" size={16} /></span>{tr('Code source')}<Papicon icon="external-link" size={14} /></a>
+        <a href="https://klaynight.fr" target="_blank" rel="noopener"><span class="ci"><Papicon icon="person" size={16} /></span>{tr('Klaynight, l’auteur')}<Papicon icon="external-link" size={14} /></a>
       </div>
     </div>
     <span class="wordmark">
-      {#each 'Auto Clic'.split('') as ch, k}<i aria-hidden="true" style="--k:{k}">{ch === ' ' ? '\u00a0' : ch}</i>{/each}<a class="kk" style="--k:9" href="https://klaynight.fr" target="_blank" rel="noopener" aria-label="Klaynight, mon portfolio">k<span class="tip" aria-hidden="true"><b>Klaynight</b><em>klaynight.fr ↗</em></span></a>{#each 'er'.split('') as ch, k}<i aria-hidden="true" style="--k:{10 + k}">{ch}</i>{/each}
+      {#each 'Auto Clic'.split('') as ch, k}<i aria-hidden="true" style="--k:{k}">{ch === ' ' ? '\u00a0' : ch}</i>{/each}<a class="kk" style="--k:9" href="https://klaynight.fr" target="_blank" rel="noopener" aria-label={tr('Klaynight, mon portfolio')}>k<span class="tip" aria-hidden="true"><b>Klaynight</b><em>klaynight.fr ↗</em></span></a>{#each 'er'.split('') as ch, k}<i aria-hidden="true" style="--k:{10 + k}">{ch}</i>{/each}
     </span>
   </section>
 </main>
@@ -185,7 +190,7 @@
 <footer>
   <div class="foot">
     <span class="brand"><img src="./icon.svg" alt="" />Auto Clicker</span>
-    <a href={repo} target="_blank" rel="noopener">Code source</a><a href={repo + '/issues'} target="_blank" rel="noopener">Signaler un problème</a>
-    <small>Interface @kotbo/ui. Polices Collab Sans et SN Pro (OFL).</small>
+    <a href={repo} target="_blank" rel="noopener">{tr('Code source')}</a><a href={repo + '/issues'} target="_blank" rel="noopener">{tr('Signaler un problème')}</a>
+    <small>{tr('Interface @kotbo/ui. Polices Collab Sans et SN Pro (OFL).')}</small>
   </div>
 </footer>

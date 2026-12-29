@@ -2,28 +2,29 @@
   import { Papicon } from '@kotbo/ui';
   import Preview from './Preview.svelte';
   import { onMount } from 'svelte';
+  import { tr } from './i18n';
 
   const tabs = [
-    { id: 'interval', icon: 'timer', label: 'Cadence', title: 'Tire la règle, vois les clics',
-      lead: 'De 1 à 100 clics par seconde, avec un aperçu des deux dernières secondes, et le bouton que tu veux.',
-      items: [['timer', 'Une règle et quatre préréglages', 'Lent, Normal, Rapide, Turbo, ou l’intervalle précis en heures, minutes, secondes et millisecondes.'],
-        ['person', 'Gauche, milieu ou droit', 'Le bouton de ton choix, en simple ou en double clic.'],
-        ['history', 'Jusqu’à l’arrêt ou n fois', 'Il s’arrête tout seul après le nombre de clics demandé.']] },
-    { id: 'position', icon: 'link', label: 'Position', title: 'Clique là où tu veux',
-      lead: 'Sous le curseur, ou sur des coordonnées précises de l’écran.',
-      items: [['link', 'Position actuelle', 'Il clique là où ta souris se trouve au moment du clic.'],
-        ['settings', 'Coordonnées fixes', 'X et Y saisis à la main, ou capturés en un clic.'],
-        ['visibility', 'Voile de capture', 'L’écran se voile, tu cliques où tu veux, une vignette montre l’endroit retenu.']] },
-    { id: 'human', icon: 'person', label: 'Humanisation', title: 'Jamais deux clics identiques',
-      lead: 'Un rythme parfait se repère. Un rythme qui respire, beaucoup moins.',
-      items: [['timer', 'Intervalle variable', 'Jusqu’à 60 % d’écart autour de ton réglage.'],
-        ['link', 'Position qui dérive', 'Quelques pixels autour du point visé, jusqu’à 20.'],
-        ['schedule', 'Pauses aléatoires', 'Il lui arrive de lever la main, comme toi.']] },
-    { id: 'hotkey', icon: 'lightning', label: 'Raccourci', title: 'Un seul geste pour tout',
-      lead: 'F1 démarre et arrête, quelle que soit la fenêtre au premier plan.',
-      items: [['lightning', 'Raccourci global', 'Il marche même quand l’app n’a pas le focus.'],
-        ['sync', 'Statut en direct', 'Le bouton de la fenêtre suit l’état réel du clicker.'],
-        ['block', 'Arrêt immédiat', 'Un second appui et il lâche la souris.']] },
+    { id: 'interval', icon: 'timer', label: tr('Cadence'), title: tr('Tire la règle, vois les clics'),
+      lead: tr('De 1 à 100 clics par seconde, avec un aperçu des deux dernières secondes, et le bouton que tu veux.'),
+      items: [['timer', tr('Une règle et quatre préréglages'), tr('Lent, Normal, Rapide, Turbo, ou l’intervalle précis en heures, minutes, secondes et millisecondes.')],
+        ['person', tr('Gauche, milieu ou droit'), tr('Le bouton de ton choix, en simple ou en double clic.')],
+        ['history', tr('Jusqu’à l’arrêt ou n fois'), tr('Il s’arrête tout seul après le nombre de clics demandé.')]] },
+    { id: 'position', icon: 'link', label: tr('Position'), title: tr('Clique là où tu veux'),
+      lead: tr('Sous le curseur, ou sur des coordonnées précises de l’écran.'),
+      items: [['link', tr('Position actuelle'), tr('Il clique là où ta souris se trouve au moment du clic.')],
+        ['settings', tr('Coordonnées fixes'), tr('X et Y saisis à la main, ou capturés en un clic.')],
+        ['visibility', tr('Voile de capture'), tr('L’écran se voile, tu cliques où tu veux, une vignette montre l’endroit retenu.')]] },
+    { id: 'human', icon: 'person', label: tr('Humanisation'), title: tr('Jamais deux clics identiques'),
+      lead: tr('Un rythme parfait se repère. Un rythme qui respire, beaucoup moins.'),
+      items: [['timer', tr('Intervalle variable'), tr('Jusqu’à 60 % d’écart autour de ton réglage.')],
+        ['link', tr('Position qui dérive'), tr('Quelques pixels autour du point visé, jusqu’à 20.')],
+        ['schedule', tr('Pauses aléatoires'), tr('Il lui arrive de lever la main, comme toi.')]] },
+    { id: 'hotkey', icon: 'lightning', label: tr('Raccourci'), title: tr('Un seul geste pour tout'),
+      lead: tr('F1 démarre et arrête, quelle que soit la fenêtre au premier plan.'),
+      items: [['lightning', tr('Raccourci global'), tr('Il marche même quand l’app n’a pas le focus.')],
+        ['sync', tr('Statut en direct'), tr('Le bouton de la fenêtre suit l’état réel du clicker.')],
+        ['block', tr('Arrêt immédiat'), tr('Un second appui et il lâche la souris.')]] },
   ] as const;
 
   let i = $state(0), track: HTMLElement, pinned = false;
@@ -59,10 +60,10 @@
 
 <section id="fonctions" class="showcase reveal" style="--n:{N};--step:{STEP}" bind:this={track}>
   <div class="pin">
-  <h2>Tout ce qu’il faut pour cliquer à ta place.</h2>
-  <p class="intro">Quatre réglages, et c’est réglé.</p>
+  <h2>{tr('Tout ce qu’il faut pour cliquer à ta place.')}</h2>
+  <p class="intro">{tr('Quatre réglages, et c’est réglé.')}</p>
 
-  <div class="tabs glass-solid" role="tablist" aria-label="Fonctionnalités" style="--i:{i}">
+  <div class="tabs glass-solid" role="tablist" aria-label={tr('Fonctionnalités')} style="--i:{i}">
     <span class="lens" aria-hidden="true"></span>
     {#each tabs as t, n}
       <button id="tab-{t.id}" role="tab" aria-selected={i === n} aria-controls="panel-{t.id}" tabindex={i === n ? 0 : -1}

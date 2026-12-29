@@ -1,8 +1,9 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { tr } from './i18n';
 
   // Le déroulé réel d'un clic : F1 reçu, délai tiré autour de 250 ms, point décalé de quelques pixels, clic envoyé.
-  const steps = ['F1 reçu', 'Délai tiré', 'Point décalé', 'Clic envoyé'];
+  const steps = [tr('F1 reçu'), tr('Délai tiré'), tr('Point décalé'), tr('Clic envoyé')];
   const BASE = 250, JIT = 0.25;
 
   let running = $state(false), active = $state(-1), down = $state(false), delay = $state(0), dx = $state(0), dy = $state(0);
@@ -46,8 +47,8 @@
 
 <section class="flow reveal" id="principe" bind:this={root}>
   <div class="head">
-    <h2>Ce qui se passe quand tu appuies sur F1.</h2>
-    <p class="intro">À chaque clic, l’app tire un délai, décale le point et clique. Les chiffres sont ceux d’un réglage à 250 ms et 25 % de variation.</p>
+    <h2>{tr('Ce qui se passe quand tu appuies sur F1.')}</h2>
+    <p class="intro">{tr('À chaque clic, l’app tire un délai, décale le point et clique. Les chiffres sont ceux d’un réglage à 250 ms et 25 % de variation.')}</p>
   </div>
 
   <div class="grid">
@@ -71,11 +72,11 @@
       </ol>
 
       <div class="log" aria-live="off">
-        <div class="lh"><span>Clic</span><span>Délai</span><span>Décalage</span></div>
+        <div class="lh"><span>{tr('Clic')}</span><span>{tr('Délai')}</span><span>{tr('Décalage')}</span></div>
         {#each log as r, k (r.id)}
           <div class="lr" style="opacity:{1 - k * .18}"><span>#{r.n}</span><span>{r.delay} ms</span><span>{sign(r.dx)}, {sign(r.dy)} px</span></div>
         {:else}
-          <p class="empty">Les clics apparaissent ici.</p>
+          <p class="empty">{tr('Les clics apparaissent ici.')}</p>
         {/each}
       </div>
     </div>

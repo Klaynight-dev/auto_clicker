@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { tr } from './i18n';
   // Vidéo de la vraie application (enregistrée en clair et en sombre), purement démonstrative : aucune interaction.
   let box: HTMLDivElement;
   onMount(() => {
@@ -12,7 +13,7 @@
   });
 </script>
 
-<div class="demo" bind:this={box} role="img" aria-label="Démonstration de l'application : choix d'une vitesse, du rendu humain, puis démarrage avec F1 et mesure des clics reçus dans le testeur.">
+<div class="demo" bind:this={box} role="img" aria-label={tr("Démonstration de l'application : choix d'une vitesse, du rendu humain, puis démarrage avec F1 et mesure des clics reçus dans le testeur.")}>
   {#each ['light', 'dark'] as t}
     <video class={t} muted loop playsinline preload="auto" poster="./demo-{t}.jpg" disablepictureinpicture tabindex="-1" aria-hidden="true">
       <source src="./demo-{t}.webm" type="video/webm" /><source src="./demo-{t}.mp4" type="video/mp4" />
