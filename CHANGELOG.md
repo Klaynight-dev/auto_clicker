@@ -4,26 +4,24 @@ Source unique des notes de version : elle est affichée dans l'appli après une 
 Une section par version, la plus récente en premier : `## x.y.z · AAAA-MM-JJ`, puis une puce par nouveauté.
 
 ## 0.4.0 · 2026-12-29
-- Quand un réglage ou une macro change, « Non enregistré » apparaît en bas : un clic enregistre dans le profil actif, crée un nouveau profil ou annule les modifications.
-- Les réglages du clic sont maintenant conservés d'un lancement à l'autre.
+- Enregistreur : « Enregistrer mes gestes » transforme vos clics, votre molette et votre clavier en actions de macro.
+- Nouvelles actions : molette, glisser, déplacer le curseur et attendre une couleur à l’écran.
 - Minuterie : arrêt automatique après une durée et départ différé avec compte à rebours.
-- Arrêt d'urgence : pousser la souris dans un coin de l'écran arrête le clic ou la macro (désactivable dans les préférences).
-- Nouvelles actions de macro : molette, glisser, déplacer le curseur et attendre une couleur à l'écran.
-- « Enregistrer mes gestes » transforme vos clics, votre molette et votre clavier en actions de macro.
-- Export et import des profils et des macros, avec vérification des actions avant tout ajout.
-- Un profil peut s'activer tout seul quand une application choisie passe au premier plan.
-- L'arrière-plan peut reprendre le fond d'écran de Windows, derrière l'interface.
-- Les images de fond sont gardées dans un historique (20 au plus) : un clic en remet une, et un diaporama peut les faire défiler.
-- Correction : choisir « Aucun » ne fait plus oublier l'image de fond.
-- Correction : sur une image très sombre ou très claire, l'en-tête, la barre du bas et les cartes restent lisibles.
-- Correction : la pastille des sélecteurs reste sous l'option choisie, même avec un libellé long.
-- Les bulles d'aide ont toutes le même style, aux couleurs du thème.
-- L’emoji d’une macro se choisit dans une liste.
-- « Non enregistré » arrive avec une petite animation.
-- Liste blanche et noire plus simples : un seul champ de recherche et une seule liste, les programmes ouverts en premier.
-- Correction : ajouter un raccourci à la liste d'applications fonctionne.
+- Arrêt d’urgence : poussez la souris dans un coin de l’écran pour tout arrêter (désactivable dans les préférences).
+- Profils par application : un profil peut s’activer tout seul quand une application passe au premier plan.
+- Export et import : partagez profils et macros, les actions sont affichées avant tout ajout.
+- Arrière-plan : fond d’écran de Windows, historique de 20 images et diaporama.
+- Amélioration : « Non enregistré » apparaît en bas quand un réglage change, pour enregistrer, créer un profil ou annuler.
+- Amélioration : liste blanche et noire avec un seul champ de recherche, les programmes ouverts en premier.
+- Amélioration : les réglages du clic sont conservés d’un lancement à l’autre.
+- Amélioration : l’emoji d’une macro se choisit dans une liste.
+- Amélioration : des bulles d’aide au même style partout, aux couleurs du thème.
+- Correction : ajouter un raccourci à la liste d’applications fonctionne.
 - Correction : les positions fixes et les clics de macro visent mieux sur plusieurs écrans.
-- Correction : dans les préférences, « Retour » reste visible au défilement et aucun onglet ne paraît sélectionné.
+- Correction : choisir « Aucun » ne fait plus oublier l’image de fond.
+- Correction : le texte reste lisible sur une image très sombre ou très claire.
+- Correction : la pastille des sélecteurs reste sous l’option choisie.
+- Correction : dans les préférences, « Retour » reste visible et aucun onglet ne paraît sélectionné.
 - Correction : le bouton de la documentation ouvre le site.
 
 ## 0.3.2 · 2026-12-16
