@@ -373,18 +373,14 @@ input { user-select: text; }
 .tabs.off .thumb { opacity: 0; }
 .upd[aria-pressed='true'] { background: var(--surface-container-highest); color: var(--on-surface); }
 .pcol .prow { padding: 0.7rem 0.9rem; border-radius: 16px; background: var(--surface-container-lowest); border: 1px solid var(--outline-variant); }
-.news + .news { margin-top: 1.4rem; padding-top: 1.1rem; border-top: 1px solid var(--outline-variant); }
-.news h3 { display: flex; align-items: baseline; justify-content: space-between; margin: 0 0 0.2rem; font-size: 1.05rem; }
-.news h3 small { font-weight: 400; font-size: 0.75rem; color: var(--on-surface-variant); }
-.news h4 { display: flex; align-items: center; gap: 0.4rem; margin: 0.9rem 0 0.45rem; font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--on-surface-variant); }
-.news h4.new { color: var(--primary-color); }
-.news ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.35rem; font-size: 0.85rem; line-height: 1.4; }
-.news li b { display: block; font-weight: 600; }
-.news li span { color: var(--on-surface-variant); }
-.news ul.new li, .news ul.better li { padding: 0.55rem 0.8rem; border-radius: 12px; background: var(--surface-container-low); }
-.news ul.new li:not(:has(b)) span { color: var(--on-surface); }
-.news ul.fix li, .news ul.site li { position: relative; padding-left: 0.95rem; }
-.news ul.fix li::before, .news ul.site li::before { content: ''; position: absolute; left: 0.15rem; top: 0.5em; width: 4px; height: 4px; border-radius: 50%; background: var(--on-surface-variant); }
+.news + .news { margin-top: 1.5rem; padding-top: 1.2rem; border-top: 1px solid var(--outline-variant); }
+.news h3 { display: flex; align-items: baseline; justify-content: space-between; margin: 0; font-size: 1.15rem; color: var(--on-surface); }
+.news h3 small { font-weight: 400; font-size: 0.8rem; color: var(--on-surface); }
+.news h4 { display: flex; align-items: center; gap: 0.45rem; margin: 1.2rem 0 0.6rem; padding-bottom: 0.35rem; border-bottom: 2px solid var(--outline-variant); font-size: 0.8rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--on-surface); }
+.news ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.65rem; font-size: 0.95rem; line-height: 1.5; color: var(--on-surface); }
+.news li { position: relative; padding-left: 1rem; }
+.news li::before { content: ''; position: absolute; left: 0.1rem; top: 0.6em; width: 6px; height: 6px; border-radius: 50%; background: var(--primary-color); }
+.news li b { display: block; font-weight: 700; }
 
 /* Barres de défilement : fines, sans flèches, aux couleurs du thème (scrollbar-width désactiverait ces règles). */
 ::-webkit-scrollbar { width: 10px; height: 10px; }
