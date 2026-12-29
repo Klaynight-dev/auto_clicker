@@ -1,0 +1,13 @@
+diff --git a/dist/actions/tooltip.js b/dist/actions/tooltip.js
+index 4a1598440b7cff537ea22a866666ca5f12119d6c..b455a05a0d68dddcf503dc4ad4f531a7ca5e162a 100644
+--- a/dist/actions/tooltip.js
++++ b/dist/actions/tooltip.js
+@@ -41,7 +41,7 @@ export function tooltips(root) {
+             const below = rect.bottom + 8;
+             bubble.style.top = `${below + height > window.innerHeight - 8 ? rect.top - 8 - height : below}px`;
+             bubble.style.left = `${Math.max(8, Math.min(rect.left + (rect.width - width) / 2, window.innerWidth - width - 8))}px`;
+-        }, 350);
++        }, 150);
+     }
+     const over = (event) => event.pointerType === 'mouse' && show(event);
+     const focus = (event) => event.target.matches(':focus-visible') && show(event);
