@@ -10,6 +10,16 @@ pub fn bounds() -> (i32, i32, i32, i32) {
     unsafe { (GetSystemMetrics(SM_XVIRTUALSCREEN), GetSystemMetrics(SM_YVIRTUALSCREEN), GetSystemMetrics(SM_CXVIRTUALSCREEN), GetSystemMetrics(SM_CYVIRTUALSCREEN)) }
 }
 
+/// Colour of one screen pixel (physical virtual-desktop coordinates). None off screen.
+pub fn pixel(x: i32, y: i32) -> Option<[u8; 3]> {
+    unsafe {
+        let screen = GetDC(std::ptr::null_mut());
+        let c = GetPixel(screen, x, y);
+        ReleaseDC(std::ptr::null_mut(), screen);
+        (c != CLR_INVALID).then(|| [c as u8, (c >> 8) as u8, (c >> 16) as u8]) // COLORREF is 0x00BBGGRR
+    }
+}
+
 /// The virtual screen scaled down to `tw` pixels wide. Hide our own windows first: they would be in it.
 pub fn take(tw: i32) -> Option<Shot> {
     let (x, y, w, h) = bounds();

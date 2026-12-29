@@ -1,12 +1,17 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod apps;
+mod bg;
 mod clicker;
+mod estop;
+mod files;
+mod foreground;
 mod icon;
 mod picker;
+mod record;
 mod shot;
+mod wallpaper;
 
-use base64::{Engine, engine::general_purpose::STANDARD};
 use clicker::Config;
 use global_hotkey::{GlobalHotKeyEvent, GlobalHotKeyManager, HotKeyState, hotkey::{Code, HotKey}};
 use std::sync::{Arc, Mutex, atomic::{AtomicBool, AtomicU8, Ordering}};
@@ -16,8 +21,9 @@ use tauri::WindowEvent;
 use tauri_plugin_autostart::ManagerExt;
 use tauri::{AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, State, Theme, WebviewWindow};
 
+/// Stop flag of the current (or last) run. Each run gets a fresh one, so a finished run's timers cannot stop the next.
 #[derive(Default)]
-struct Running(Arc<AtomicBool>);
+struct Running(Mutex<Arc<AtomicBool>>);
 
 /// Préférence « réduire dans la zone de notification » (la page l'envoie au démarrage et à chaque changement).
 struct InTray(AtomicBool);
@@ -95,6 +101,9 @@ unsafe extern "system" fn mouse_hook(code: i32, wp: usize, lp: isize) -> isize {
         if code >= 0 {
             let ms = &*(lp as *const MSLLHOOKSTRUCT);
             let m = wp as u32;
+            if m == WM_MOUSEMOVE && ms.flags & LLMHF_INJECTED == 0 && estop::on_move((ms.pt.x, ms.pt.y)) {
+                if let Some(app) = APP.get() { let _ = app.emit("emergency_stop", ()); }
+            }
             let button = match m {
                 WM_MBUTTONDOWN | WM_MBUTTONUP => Some(1u8),
                 WM_XBUTTONDOWN | WM_XBUTTONUP => match ms.mouseData >> 16 { 1 => Some(3), 2 => Some(4), _ => None },
@@ -128,6 +137,7 @@ fn spawn_mouse_hook() {
     use windows_sys::Win32::{System::LibraryLoader::GetModuleHandleW, UI::WindowsAndMessaging::*};
     std::thread::spawn(|| unsafe {
         SetWindowsHookExW(WH_MOUSE_LL, Some(mouse_hook), GetModuleHandleW(std::ptr::null()), 0);
+        foreground::watch(); // its events arrive through the same message loop
         let mut msg = std::mem::zeroed();
         while GetMessageW(&mut msg, std::ptr::null_mut(), 0, 0) > 0 {} // the hook only runs while its thread pumps messages
     });
@@ -148,6 +158,7 @@ fn set_hotkeys(keys: Vec<(String, String)>, hk: State<Hotkeys>) -> Result<(), St
     }
     let mut err = None;
     let mut mouse = Vec::new();
+    record::set_ignored(keys.iter().map(|(_, k)| k.clone()).collect());
     for (name, key) in keys {
         if let Some(b) = key.rsplit('+').next().and_then(|k| k.strip_prefix("Mouse")).and_then(|n| n.parse::<u8>().ok()) {
             mouse.push((b, name)); // not a keyboard hotkey: the mouse hook handles it
@@ -167,19 +178,34 @@ fn set_hotkeys(keys: Vec<(String, String)>, hk: State<Hotkeys>) -> Result<(), St
 
 #[tauri::command]
 fn start(cfg: Config, app: AppHandle, running: State<Running>) {
-    if running.0.swap(true, Ordering::SeqCst) {
-        return; // already running
-    }
-    let (done, steps) = (app.clone(), app.clone());
-    clicker::spawn(cfg, running.0.clone(), move |i, cycle| { let _ = steps.emit("step", (i, cycle)); }, move || {
-        let _ = done.emit("running", false);
+    let flag = {
+        let mut current = running.0.lock().unwrap();
+        if current.load(Ordering::SeqCst) {
+            return; // already running
+        }
+        *current = Arc::new(AtomicBool::new(true));
+        current.clone()
+    };
+    estop::arm(cfg.emergency_stop.then(|| flag.clone()));
+    let (done, progress, mine) = (app.clone(), app.clone(), flag.clone());
+    let _ = app.emit("running", true); // before the worker starts, so "countdown" and "step" come after it
+    clicker::spawn(cfg, flag, move |p| {
+        let _ = match p {
+            clicker::Progress::Countdown(s) => progress.emit("countdown", s),
+            clicker::Progress::Step(i, cycle) => progress.emit("step", (i, cycle)),
+            clicker::Progress::ColorTimeout(i) => progress.emit("color_timeout", i),
+        };
+    }, move || {
+        // Stopped then restarted before this run noticed: the new run is the one the UI shows.
+        if Arc::ptr_eq(&done.state::<Running>().0.lock().unwrap(), &mine) {
+            let _ = done.emit("running", false);
+        }
     });
-    let _ = app.emit("running", true);
 }
 
 #[tauri::command]
 fn stop(running: State<Running>) {
-    running.0.store(false, Ordering::SeqCst); // worker emits "running": false
+    running.0.lock().unwrap().store(false, Ordering::SeqCst); // worker emits "running": false
 }
 
 /// The window starts hidden; the page calls this as soon as it starts (inline script in index.html).
@@ -205,6 +231,29 @@ fn autostart_set(on: bool, app: AppHandle) -> Result<(), String> {
 #[tauri::command]
 fn cursor() -> Option<(i32, i32)> {
     clicker::cursor()
+}
+
+/// "#rrggbb" of a screen pixel. The short wait lets a picker overlay disappear first.
+#[tauri::command]
+async fn pixel_color(x: i32, y: i32) -> Option<String> {
+    std::thread::sleep(std::time::Duration::from_millis(150));
+    shot::pixel(x, y).map(|[r, g, b]| format!("#{r:02x}{g:02x}{b:02x}"))
+}
+
+/// Records the user's input until `record_stop`. Nothing is stored or logged.
+#[tauri::command]
+fn record_start(app: AppHandle) -> Result<(), String> {
+    record::start()?;
+    let _ = app.emit("recording", true);
+    Ok(())
+}
+
+/// The actions recorded since `record_start` (empty if none was running).
+#[tauri::command]
+fn record_stop(app: AppHandle) -> Vec<clicker::Action> {
+    let actions = record::stop();
+    let _ = app.emit("recording", false);
+    actions
 }
 
 /// Next left click anywhere (except on our window) is swallowed and sent back as "picked" [x, y].
@@ -295,6 +344,9 @@ fn set_store_dir(dir: Option<String>, app: AppHandle) -> Result<String, String> 
     if new != old && !new.join(STORE).exists() && old.join(STORE).exists() {
         std::fs::copy(old.join(STORE), new.join(STORE)).map_err(|e| e.to_string())?;
     }
+    if new != old {
+        bg::copy_all(&old, &new).map_err(|e| e.to_string())?;
+    }
     std::fs::create_dir_all(&def).map_err(|e| e.to_string())?;
     std::fs::write(def.join("location.txt"), if new == def { String::new() } else { new.to_string_lossy().into_owned() }).map_err(|e| e.to_string())?;
     Ok(new.to_string_lossy().into_owned())
@@ -313,22 +365,10 @@ async fn app_icon(path: String) -> Option<String> {
     icon::of(&path)
 }
 
-/// Image de fond choisie par l'utilisateur, renvoyée en data URL (3 Mo max : elle est copiée dans le fichier de préférences).
-#[tauri::command]
-async fn pick_image(win: WebviewWindow) -> Result<Option<String>, String> {
-    let Some(f) = rfd::AsyncFileDialog::new().set_parent(&win).set_title("Choisir une image")
-        .add_filter("Images", &["png", "jpg", "jpeg", "webp", "gif"]).pick_file().await else { return Ok(None) };
-    let bytes = std::fs::read(f.path()).map_err(|e| e.to_string())?;
-    if bytes.len() > 3_000_000 { return Err("too_big".into()); }
-    let ext = f.path().extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
-    let mime = match ext.as_str() { "png" => "image/png", "webp" => "image/webp", "gif" => "image/gif", _ => "image/jpeg" };
-    Ok(Some(format!("data:{mime};base64,{}", STANDARD.encode(bytes))))
-}
-
 /// Opens the online documentation in the default browser. The URL is fixed: the webview cannot make us launch anything else.
 #[tauri::command]
 fn open_docs() {
-    let _ = std::process::Command::new("explorer").arg("https://github.com/Klaynight-dev/auto_clicker/tree/main/docs").spawn();
+    let _ = std::process::Command::new("explorer").arg("https://klaynight.fr/auto_clicker/docs/").spawn();
 }
 
 /// Programs showing a window right now: [(exe name, path)].
@@ -341,8 +381,11 @@ async fn open_programs() -> Vec<(String, String)> {
 #[tauri::command]
 async fn resolve_lnk(path: String) -> Option<String> {
     use std::os::windows::process::CommandExt;
+    // The path goes through the environment: -Command would append an argument to the script text.
+    // UTF-8 output, otherwise accents come back in the OEM code page.
     let out = std::process::Command::new("powershell")
-        .args(["-NoProfile", "-NonInteractive", "-Command", "(New-Object -ComObject WScript.Shell).CreateShortcut($args[0]).TargetPath", &path])
+        .args(["-NoProfile", "-NonInteractive", "-Command", "[Console]::OutputEncoding=[Text.Encoding]::UTF8;(New-Object -ComObject WScript.Shell).CreateShortcut($env:LNK_PATH).TargetPath"])
+        .env("LNK_PATH", &path)
         .creation_flags(0x0800_0000) // CREATE_NO_WINDOW
         .output().ok()?;
     let t = String::from_utf8_lossy(&out.stdout).trim().to_string();
@@ -385,7 +428,7 @@ fn main() {
         .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, Some(vec!["--autostart"])))
         .manage(Running::default())
         .manage(InTray(AtomicBool::new(true)))
-        .invoke_handler(tauri::generate_handler![start, stop, cursor, ready, set_hotkeys, set_hold_mouse, pin, pick_click, pick_screen, pick_screen_done, cancel_pick, pick_app, list_apps, pick_image, resolve_lnk, open_programs, open_docs, app_icon, set_tray, tray_action, autostart_get, autostart_set, load_store, save_store, set_store_dir, pick_dir])
+        .invoke_handler(tauri::generate_handler![start, stop, cursor, ready, set_hotkeys, set_hold_mouse, pin, pick_click, pick_screen, pick_screen_done, cancel_pick, pick_app, list_apps, bg::pick_image, bg::bg_import, bg::bg_read, bg::bg_remove, resolve_lnk, open_programs, open_docs, app_icon, set_tray, tray_action, autostart_get, autostart_set, load_store, save_store, set_store_dir, pick_dir, pixel_color, record_start, record_stop, files::export_json, files::import_json, foreground::foreground_app, wallpaper::wallpaper_frame])
         .setup(|app| {
             // Native background matching the page, so the window never flashes white while the webview loads.
             if let Some(w) = app.get_webview_window("main") {
@@ -431,6 +474,9 @@ fn main() {
                 if w.app_handle().state::<InTray>().0.load(Ordering::SeqCst) {
                     api.prevent_close(); // closing = hide to tray
                     let _ = w.hide();
+                    // Never keep recording behind a hidden window.
+                    record::stop();
+                    let _ = w.app_handle().emit("recording", false);
                 } else {
                     w.app_handle().exit(0); // the hidden "tray" window would otherwise keep the app alive
                 }
@@ -440,4 +486,25 @@ fn main() {
         })
         .run(tauri::generate_context!())
         .expect("tauri error");
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn shortcut_with_accents_resolves_to_its_exe() {
+        let dir = std::env::temp_dir().join(format!("lnk test é {}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let (exe, lnk) = (dir.join("Éditeur à côté.exe"), dir.join("Raccourci é.lnk"));
+        std::fs::write(&exe, "").unwrap();
+        let made = std::process::Command::new("powershell")
+            .args(["-NoProfile", "-NonInteractive", "-Command", "$s=(New-Object -ComObject WScript.Shell).CreateShortcut($env:LNK);$s.TargetPath=$env:EXE;$s.Save()"])
+            .env("LNK", &lnk)
+            .env("EXE", &exe)
+            .status()
+            .unwrap();
+        let got = tauri::async_runtime::block_on(super::resolve_lnk(lnk.to_string_lossy().into_owned()));
+        let _ = std::fs::remove_dir_all(&dir);
+        assert!(made.success());
+        assert_eq!(got.as_deref(), exe.to_str());
+    }
 }

@@ -1,16 +1,16 @@
-use enigo::{Button, Coordinate, Direction, Enigo, Key, Keyboard, Mouse, Settings, EXT};
+use enigo::{Axis, Button, Direction, Enigo, Key, Keyboard, Mouse, Settings, EXT};
 use rand::RngExt;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::sync::{Arc, atomic::{AtomicBool, Ordering}};
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
-#[derive(Clone, Copy, PartialEq, Debug, Deserialize)]
+#[derive(Clone, Copy, PartialEq, Debug, Deserialize, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Btn { Left, Middle, Right }
 
 /// One macro action. Click/Wait/Text/Key/Launch run in order; `combo` is "ctrl+alt+shift+KeyA" (same names as the hotkeys).
-#[derive(Clone, Deserialize)]
+#[derive(Clone, PartialEq, Debug, Deserialize, Serialize)]
 #[serde(tag = "type", rename_all = "lowercase")]
 pub enum Action {
     Click { x: i32, y: i32, button: Btn },
@@ -18,6 +18,24 @@ pub enum Action {
     Text { text: String, #[serde(default)] enter: bool },
     Key { combo: String },
     Launch { path: String },
+    /// Wheel notches at (x, y): dy > 0 scrolls down, dx > 0 right.
+    Scroll { x: i32, y: i32, #[serde(default)] dx: i32, #[serde(default)] dy: i32 },
+    Drag { x: i32, y: i32, x2: i32, y2: i32, button: Btn, #[serde(default = "drag_ms")] ms: u64 },
+    Move { x: i32, y: i32 },
+    /// Waits until the screen pixel matches `color` ("#rrggbb", per channel within `tolerance`). After `timeout` ms (0 = never) the run stops.
+    WaitColor { x: i32, y: i32, color: String, #[serde(default = "tolerance")] tolerance: u8, #[serde(default = "color_timeout")] timeout: u64 },
+}
+
+fn drag_ms() -> u64 { 300 }
+fn tolerance() -> u8 { 10 }
+fn color_timeout() -> u64 { 10_000 }
+fn yes() -> bool { true }
+
+/// What a run reports while it goes.
+pub enum Progress {
+    Countdown(u64),      // seconds left before the first action (0 = starting)
+    Step(usize, u32),    // macro action index, cycle
+    ColorTimeout(usize), // index of the WaitColor action that gave up
 }
 
 #[derive(Clone, Copy, PartialEq, Default, Deserialize)]
@@ -42,10 +60,13 @@ fn exe_path(hwnd: windows_sys::Win32::Foundation::HWND) -> Option<String> {
 
 fn file_name(path: &str) -> &str { path.rsplit(['\\', '/']).next().unwrap_or("") }
 
-/// Exe name (lowercase) of the program owning the foreground window.
+/// Exe name (lowercase) of the program owning a window.
+pub fn exe_of(hwnd: windows_sys::Win32::Foundation::HWND) -> Option<String> {
+    Some(file_name(&exe_path(hwnd)?).to_lowercase())
+}
+
 fn foreground_exe() -> Option<String> {
-    let p = exe_path(unsafe { windows_sys::Win32::UI::WindowsAndMessaging::GetForegroundWindow() })?;
-    Some(file_name(&p).to_lowercase())
+    exe_of(unsafe { windows_sys::Win32::UI::WindowsAndMessaging::GetForegroundWindow() })
 }
 
 /// Programs that currently show a window, as (exe name, full path), sorted and without duplicates.
@@ -91,7 +112,13 @@ pub struct Config {
     #[serde(default)]
     pub apps: Vec<String>, // exe names or full paths; only the file name is compared
     #[serde(default)]
-    pub steps: Vec<Action>, // non-empty = macro mode (only the jitter settings and `repeat` above are used)
+    pub steps: Vec<Action>, // non-empty = macro mode (only the jitter, app filter and `repeat` settings above are used, plus the three below)
+    #[serde(default)]
+    pub duration_ms: Option<u64>, // stop after this long, counted from the first action (None or 0 = no limit)
+    #[serde(default)]
+    pub start_delay_ms: u64,
+    #[serde(default = "yes")]
+    pub emergency_stop: bool, // the user pushing the cursor into a screen corner stops the run
 }
 
 fn button(b: Btn) -> Button {
@@ -100,6 +127,19 @@ fn button(b: Btn) -> Button {
 
 pub fn cursor() -> Option<(i32, i32)> {
     Enigo::new(&Settings::default()).ok()?.location().ok()
+}
+
+/// Not enigo's absolute move: it maps to the primary monitor only (and rounds a pixel off). Physical virtual-desktop pixels, like `cursor()`.
+fn move_to(x: i32, y: i32) {
+    use windows_sys::Win32::UI::{Input::KeyboardAndMouse::*, WindowsAndMessaging::SetCursorPos};
+    let mut nudge: INPUT = unsafe { std::mem::zeroed() };
+    nudge.r#type = INPUT_MOUSE;
+    nudge.Anonymous.mi.dwFlags = MOUSEEVENTF_MOVE;
+    unsafe {
+        SetCursorPos(x, y);
+        // SetCursorPos injects no input; this zero-length move gives games reading raw input a real event.
+        SendInput(1, &nudge, size_of::<INPUT>() as i32);
+    }
 }
 
 /// Waits until `deadline`: sleeps in small slices (Stop reacts quickly), spins the last
@@ -149,6 +189,17 @@ fn scan_of(code: &str) -> Option<u16> {
     })
 }
 
+/// Reverse of `scan_of`, for the recorder. None for keys a macro cannot replay.
+pub fn code_of(scan: u16) -> Option<String> {
+    let letters = ('A'..='Z').map(|c| format!("Key{c}"));
+    let digits = ('0'..='9').map(|c| format!("Digit{c}"));
+    let f = (1..=12).map(|n| format!("F{n}"));
+    let named = ["Escape", "Minus", "Equal", "Backspace", "Tab", "BracketLeft", "BracketRight", "Enter", "Semicolon", "Quote",
+        "Backquote", "Backslash", "Comma", "Period", "Slash", "IntlBackslash", "Space", "Delete", "Home", "End", "PageUp",
+        "PageDown", "ArrowUp", "ArrowLeft", "ArrowRight", "ArrowDown"].into_iter().map(String::from);
+    letters.chain(digits).chain(f).chain(named).find(|c| scan_of(c) == Some(scan))
+}
+
 /// The key of a combo: a keyboard key or a mouse button ("Mouse0" left, 1 middle, 2 right, 3 back, 4 forward: JS `button` numbers).
 enum Main { Key(u16), Mouse(Button) }
 
@@ -183,8 +234,34 @@ fn press_combo(enigo: &mut Enigo, combo: &str) {
     for m in mods.iter().rev() { let _ = enigo.raw(*m, Direction::Release); }
 }
 
-/// Runs the macro `repeat` times (None = until stopped). `on_step(index, cycle)` reports progress.
-fn run_macro(enigo: &mut Enigo, c: &Config, run: &AtomicBool, on_step: &(impl Fn(usize, u32) + ?Sized)) {
+fn hex(color: &str) -> Option<[u8; 3]> {
+    let h = color.strip_prefix('#').filter(|h| h.len() == 6 && h.bytes().all(|b| b.is_ascii_hexdigit()))?;
+    let v = u32::from_str_radix(h, 16).ok()?;
+    Some([(v >> 16) as u8, (v >> 8) as u8, v as u8])
+}
+
+fn close(a: [u8; 3], b: [u8; 3], tolerance: u8) -> bool {
+    a.iter().zip(b).all(|(a, b)| a.abs_diff(b) <= tolerance)
+}
+
+/// Seconds shown by the countdown: rounded up, so it never reads 0 while still waiting.
+fn secs_left(left: Duration) -> u64 {
+    left.as_millis().div_ceil(1000) as u64
+}
+
+fn countdown(ms: u64, run: &AtomicBool, on: &impl Fn(Progress)) {
+    if ms == 0 { return; }
+    let end = Instant::now() + Duration::from_millis(ms.min(u32::MAX as u64));
+    while run.load(Ordering::SeqCst) {
+        let s = secs_left(end.saturating_duration_since(Instant::now()));
+        on(Progress::Countdown(s));
+        if s == 0 { break; }
+        wait_until(end - Duration::from_secs(s - 1), run);
+    }
+}
+
+/// Runs the macro `repeat` times (None = until stopped), reporting progress to `on`.
+fn run_macro(enigo: &mut Enigo, c: &Config, run: &AtomicBool, on: &impl Fn(Progress)) {
     let mut rng = rand::rng();
     let mut cycle = 0u32;
     while run.load(Ordering::SeqCst) {
@@ -192,16 +269,53 @@ fn run_macro(enigo: &mut Enigo, c: &Config, run: &AtomicBool, on_step: &(impl Fn
         let start = Instant::now();
         for (i, a) in c.steps.iter().enumerate() {
             if !run.load(Ordering::SeqCst) { return; }
-            on_step(i, cycle);
-            if matches!(a, Action::Click { .. } | Action::Text { .. } | Action::Key { .. }) && !allowed(c) { continue; }
+            on(Progress::Step(i, cycle));
+            if !matches!(a, Action::Wait { .. } | Action::WaitColor { .. } | Action::Launch { .. }) && !allowed(c) { continue; }
+            let j = c.pos_jitter as f64;
+            let (dx_j, dy_j) = (bell(&mut rng, 2.0 * j) as i32, bell(&mut rng, 2.0 * j) as i32);
             match a {
                 Action::Click { x, y, button: b } => {
-                    let j = c.pos_jitter as f64;
-                    let (dx, dy) = (bell(&mut rng, 2.0 * j) as i32, bell(&mut rng, 2.0 * j) as i32);
-                    let _ = enigo.move_mouse(x + dx, y + dy, Coordinate::Abs);
+                    move_to(x + dx_j, y + dy_j);
                     let _ = enigo.button(button(*b), Direction::Press);
                     wait(rng.random_range(15.0..45.0), run); // humans hold the button down briefly
                     let _ = enigo.button(button(*b), Direction::Release);
+                }
+                Action::Move { x, y } => move_to(x + dx_j, y + dy_j),
+                Action::Scroll { x, y, dx, dy } => {
+                    move_to(x + dx_j, y + dy_j);
+                    wait(10.0, run);
+                    // Clamped: enigo multiplies by 120.
+                    if *dy != 0 { let _ = enigo.scroll((*dy).clamp(-100, 100), Axis::Vertical); }
+                    if *dx != 0 { let _ = enigo.scroll((*dx).clamp(-100, 100), Axis::Horizontal); }
+                }
+                Action::Drag { x, y, x2, y2, button: b, ms } => {
+                    let (from, to) = ((x + dx_j, y + dy_j), (x2 + dx_j, y2 + dy_j));
+                    let n = (*ms / 10).clamp(10, 500) as i64;
+                    move_to(from.0, from.1);
+                    let _ = enigo.button(button(*b), Direction::Press);
+                    wait(30.0, run);
+                    for k in 1..=n {
+                        if !run.load(Ordering::SeqCst) { break; }
+                        let at = |a: i32, z: i32| (a as i64 + (z as i64 - a as i64) * k / n) as i32;
+                        move_to(at(from.0, to.0), at(from.1, to.1));
+                        wait(*ms as f64 / n as f64, run);
+                    }
+                    wait(30.0, run);
+                    let _ = enigo.button(button(*b), Direction::Release); // always, even when stopped mid-drag
+                }
+                Action::WaitColor { x, y, color, tolerance, timeout } => {
+                    let start = Instant::now();
+                    let want = hex(color);
+                    while run.load(Ordering::SeqCst) {
+                        if want.zip(crate::shot::pixel(*x, *y)).is_some_and(|(w, got)| close(w, got, *tolerance)) { break; }
+                        // An unreadable colour can never match: give up at once rather than hang.
+                        if want.is_none() || (*timeout > 0 && start.elapsed() >= Duration::from_millis(*timeout)) {
+                            run.store(false, Ordering::SeqCst); // going on would act on a screen that is not the expected one
+                            on(Progress::ColorTimeout(i));
+                            break;
+                        }
+                        wait(50.0, run);
+                    }
                 }
                 Action::Wait { ms } => {
                     let d = *ms as f64 * (1.0 + bell(&mut rng, 2.0 * c.interval_jitter as f64 / 100.0));
@@ -221,15 +335,24 @@ fn run_macro(enigo: &mut Enigo, c: &Config, run: &AtomicBool, on_step: &(impl Fn
     }
 }
 
-pub fn spawn(c: Config, run: Arc<AtomicBool>, on_step: impl Fn(usize, u32) + Send + 'static, on_done: impl FnOnce() + Send + 'static) {
+/// `run` must be a fresh flag per run: the duration timer clears it later, whatever happens in between.
+pub fn spawn(c: Config, run: Arc<AtomicBool>, on: impl Fn(Progress) + Send + 'static, on_done: impl FnOnce() + Send + 'static) {
     std::thread::spawn(move || {
         let Ok(mut enigo) = Enigo::new(&Settings::default()) else {
             run.store(false, Ordering::SeqCst);
             on_done();
             return;
         };
+        countdown(c.start_delay_ms, &run, &on);
+        if let Some(ms) = c.duration_ms.filter(|ms| *ms > 0) {
+            let run = run.clone();
+            std::thread::spawn(move || {
+                wait_until(Instant::now() + Duration::from_millis(ms.min(u32::MAX as u64)), &run);
+                run.store(false, Ordering::SeqCst);
+            });
+        }
         if !c.steps.is_empty() {
-            run_macro(&mut enigo, &c, &run, &on_step);
+            run_macro(&mut enigo, &c, &run, &on);
             run.store(false, Ordering::SeqCst);
             on_done();
             return;
@@ -248,7 +371,7 @@ pub fn spawn(c: Config, run: Arc<AtomicBool>, on_step: impl Fn(usize, u32) + Sen
             if let Some((x, y)) = pos.filter(|_| go) {
                 let j = c.pos_jitter as f64;
                 let (dx, dy) = (bell(&mut rng, 2.0 * j) as i32, bell(&mut rng, 2.0 * j) as i32);
-                let _ = enigo.move_mouse(x + dx, y + dy, Coordinate::Abs);
+                move_to(x + dx, y + dy);
             }
             for k in 0..if !go { 0 } else if c.double { 2 } else { 1 } {
                 if k == 1 {
@@ -291,6 +414,19 @@ mod tests {
         assert!(ms < 600, "500 cycles of 1 ms took {ms} ms");
     }
 
+    /// Moves the real cursor (then puts it back), so run by hand: `cargo test -- --ignored`.
+    #[test]
+    #[ignore]
+    fn move_to_lands_exactly() {
+        use windows_sys::Win32::UI::WindowsAndMessaging::*;
+        let (ox, oy) = cursor().unwrap();
+        let (l, t, w, h) = unsafe { (GetSystemMetrics(SM_XVIRTUALSCREEN), GetSystemMetrics(SM_YVIRTUALSCREEN), GetSystemMetrics(SM_CXVIRTUALSCREEN), GetSystemMetrics(SM_CYVIRTUALSCREEN)) };
+        // Bounding box corners: with monitors of unequal size a corner can be off-screen, adjust if that fails.
+        let got: Vec<_> = [(l, t), (l + 1, t + 1), (l + w - 1, t + h - 1)].map(|(x, y)| { move_to(x, y); (cursor(), Some((x, y))) }).into();
+        move_to(ox, oy);
+        for (got, want) in got { assert_eq!(got, want); }
+    }
+
     #[test]
     fn key_names_map() {
         assert_eq!(scan_of("KeyS"), Some(0x1F));
@@ -314,6 +450,42 @@ mod tests {
             r#"[{"type":"click","x":1,"y":2,"button":"left"},{"type":"wait","ms":250},{"type":"text","text":"hi"},{"type":"key","combo":"ctrl+KeyS"},{"type":"launch","path":"notepad"}]"#,
         ).unwrap();
         assert_eq!(a.len(), 5);
+    }
+
+    #[test]
+    fn new_actions_and_defaults_parse() {
+        let a: Vec<Action> = serde_json::from_str(
+            r##"[{"type":"scroll","x":1,"y":2,"dy":-3},{"type":"drag","x":1,"y":2,"x2":3,"y2":4,"button":"left"},{"type":"move","x":1,"y":2},{"type":"waitcolor","x":1,"y":2,"color":"#ff8000"}]"##,
+        ).unwrap();
+        assert_eq!(a[1], Action::Drag { x: 1, y: 2, x2: 3, y2: 4, button: Btn::Left, ms: 300 });
+        assert_eq!(a[3], Action::WaitColor { x: 1, y: 2, color: "#ff8000".into(), tolerance: 10, timeout: 10_000 });
+        // A config saved before these features.
+        let c: Config = serde_json::from_str(r#"{"hours":0,"mins":0,"secs":0,"millis":133,"button":"left","double":false,"repeat":null,"fixed":false,"x":0,"y":0,"intervalJitter":20,"posJitter":2,"pauses":true}"#).unwrap();
+        assert!(c.emergency_stop && c.duration_ms.is_none() && c.start_delay_ms == 0);
+    }
+
+    #[test]
+    fn colors_compare_within_tolerance() {
+        assert_eq!(hex("#FF8000"), Some([255, 128, 0]));
+        assert!(hex("ff8000").is_none() && hex("#+f8000").is_none() && hex("#fff").is_none());
+        assert!(close([10, 20, 30], [15, 20, 25], 5) && !close([10, 20, 30], [16, 20, 30], 5));
+    }
+
+    #[test]
+    fn countdown_rounds_up_and_stops() {
+        assert_eq!([0, 1, 1000, 1001].map(|ms| secs_left(Duration::from_millis(ms))), [0, 1, 1, 2]);
+        let run = AtomicBool::new(true);
+        let t = Instant::now();
+        countdown(60_000, &run, &|_| run.store(false, Ordering::SeqCst)); // Stop during the countdown
+        assert!(t.elapsed() < Duration::from_secs(1));
+    }
+
+    #[test]
+    fn recorded_scancodes_map_back() {
+        for c in ["KeyS", "Digit4", "F11", "Space", "Delete", "ArrowUp"] {
+            assert_eq!(code_of(scan_of(c).unwrap()).as_deref(), Some(c));
+        }
+        assert_eq!(code_of(0x1D), None);
     }
 
     #[test]
